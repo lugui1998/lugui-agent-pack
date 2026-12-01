@@ -1,16 +1,15 @@
-# Installing Lugui Codex Agent Kit
+# Install Lugui Agent Pack
 
-This repository contains Codex instructions, custom agents, project defaults, and the `stop-slop`
-skill as an upstream Git submodule.
+The installer can add the pack's instructions and agents to one project or your Codex home.
+The optional `stop-slop` skill comes from an upstream Git submodule.
 
 ## Ask Codex to install it
 
 Project installation:
 
 ```text
-Install the Lugui Codex Agent Kit on this project from
-https://github.com/lugui1998/lugui-agent-pack
-into this project.
+Install Lugui Agent Pack in this project from
+https://github.com/lugui1998/lugui-agent-pack.
 
 Read INSTALL.md and kit.json first. Run the installer in dry-run mode, show me
 the proposed changes, preserve existing instructions and settings, and ask for
@@ -21,7 +20,7 @@ whether to append, overwrite, or skip it.
 Global installation:
 
 ```text
-Install the Lugui Codex Agent Kit globally from
+Install Lugui Agent Pack globally from
 https://github.com/lugui1998/lugui-agent-pack.
 
 Inspect my CODEX_HOME and existing agent setup first. Run the installer in
@@ -30,12 +29,12 @@ confirmation before writing outside the current project. If an AGENTS.md
 already exists, ask me whether to append, overwrite, or skip it.
 ```
 
-The agent should inspect the installer and manifest before running them. The repository's normal
-`AGENTS.md` is runtime guidance; it is not a request to install itself.
+Ask Codex to inspect the installer and manifest before running the installer. The repository's
+`AGENTS.md` guides work in the checkout. Request installation separately.
 
 ## Run the installer directly
 
-From the kit checkout, inspect every available argument with:
+From the kit checkout, list the installer options:
 
 ```text
 python scripts/install.py --help
@@ -62,28 +61,29 @@ On macOS or Linux, use the shell wrapper:
 ./scripts/install.sh --scope project --target-project /path/to/project --instructions append --config merge --apply
 ```
 
-For a global installation, `--global-defaults preserve` is the default. Use `merge` to add missing
-kit defaults while retaining pre-existing unmanaged values, or `replace` to explicitly select and
-take ownership of the kit defaults. Skill installation is a separate opt-in:
+Global installation uses `--global-defaults preserve` by default. Choose `merge` to add missing kit
+defaults and keep existing unmanaged values. Choose `replace` to apply the kit defaults and let the
+installer manage those keys. Add `--skills install` to install the optional skill:
 
 ```text
 python scripts/install.py --scope global --instructions append --global-defaults merge --skills install --dry-run
 python scripts/install.py --scope global --instructions append --global-defaults merge --skills install --apply
 ```
 
-## Safety contract
+<a id="safety-contract"></a>
+
+## What the installer checks and changes
 
 The installers follow these rules:
 
 - Dry-run is available for every scope.
-- Planning is read-only. The installer parses the source and target TOML, checks instruction
-  markers, ownership, roles, and skills, and computes every change before committing anything.
-  Any conflict or unresolved `--instructions ask` choice blocks the entire apply preflight.
-- When `kit.json` advertises an agent catalog, preflight checks its schema, role names, and
-  model/effort agreement with the source role files. Missing or inconsistent role payloads block
-  the whole apply. Legacy manifests without a catalog remain supported. This is an offline
-  consistency check; account/runtime model availability is reported as unknown and must be
-  verified through the documented fresh-task activation and fallback procedure.
+- Planning is read-only. The installer reads the source and target TOML, checks instruction markers,
+  ownership, roles, and skills, and lists the planned changes. It begins writing only after you
+  resolve all conflicts and any pending `--instructions ask` choice.
+- When `kit.json` lists an agent catalog, the installer checks the schema, role names, models, and
+  reasoning efforts against the source role files. It stops before writing if any role file is missing
+  or disagrees with the catalog. Older manifests can omit the catalog. The installer reports model
+  availability as unknown. Verify it with a fresh task and use the role's documented fallback if needed.
 - Existing files are never overwritten silently. A backup is created before each managed update.
 - Existing `AGENTS.md` files require an explicit `append`, `overwrite`, or `skip` choice.
 - `--instructions skip` also skips updates to an existing managed instruction block.
@@ -134,16 +134,14 @@ remain.
 `CODEX_HOME/AGENTS.md`, and can link the upstream skill in the personal skill location. The link is
 a directory symlink where supported, with a directory-junction fallback on Windows.
 
-Use `--dry-run` first. `--apply` commits the displayed plan only when the complete preflight has no
-blockers. `--update` also reports stale managed role files without deleting them. The installer
-reports the effective file defaults; session and app selections can still override them. Skill
-setup is explicit (`--skills install`) and never deletes or replaces an existing skill path.
-Repeating a skill install is idempotent after the installer verifies that the existing global link
-or project submodule points to the expected source. An uninitialized but correctly configured
-project submodule is initialized instead of added again.
+Use `--dry-run` first. `--apply` writes the planned changes once all checks pass. `--update` reports
+obsolete managed role files for manual cleanup. Session and app selections can override the defaults
+reported by the installer. Use `--skills install` to set up the skill. The installer preserves an
+existing skill path. If the global link or project submodule already points to the expected source,
+the installer reuses it and initializes the project submodule if needed.
 
-Project installation is the safest default. Global installation changes the user's Codex home and
-must be explicitly confirmed.
+Choose project installation to keep changes in one project. Confirm a global installation before
+the installer writes to your Codex home.
 
 When appending, review the resulting `AGENTS.md` carefully. The kit's delegation, role-routing,
 and research instructions may duplicate or conflict with instructions already in the file.
@@ -156,13 +154,13 @@ From the kit checkout, inspect the installed target with the supported local Cod
 python scripts/runtime_probe.py --cwd "/absolute/path/to/target" --start-thread
 ```
 
-The probe starts an ephemeral metadata-only task, disables configured MCP servers for that task,
-sends no model turn, and stops its own process. Compare `configuration.effective.model` and
+The probe starts a temporary task to read configuration metadata. It disables MCP servers for that
+task, sends no model turn, and stops its own process. Compare `configuration.effective.model` and
 `model_reasoning_effort` with `thread.model` and `thread.reasoning_effort`. Inspect the layer origins
 and disabled reasons if project settings did not load. For a global-default check, select a
 directory outside projects with their own instructions or configuration.
 
-This checks configuration activation, not task quality or every child role. Pre-turn instruction
-lists can omit project guidance loaded later. A fresh evaluated task and its actual session
-metadata are needed to verify what reached the model; see `evals/README.md` and the validation
-record. Explicit app/session model choices can override the installed default.
+The probe shows which settings loaded. Its instruction list can omit project guidance loaded when
+the first turn starts. To verify what reached the model, run a fresh evaluation and inspect its session
+metadata. Explicit app or session model choices can override the installed default. See the
+[evaluation instructions](evals/README.md) and [validation notes](validation/README.md).

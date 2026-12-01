@@ -1,12 +1,8 @@
 # Lugui Agent Pack
 
-Lugui Agent Pack helps Codex finish tasks with fewer tokens and shorter end-to-end runtimes. Luna handles simple work directly, then chooses the smallest model likely to complete a harder assignment well. Luna covers lookup and routine execution. GPT-6.1 Terra handles scoped code fixes, visual and computer-use tasks, and writing from supplied material. GPT-6.2 Sol handles work needing deeper judgment, and GPT-6.2 Astra handles the hardest or unresolved consequential work.
+Lugui Agent Pack gives Codex instructions for choosing models, assigning work, and checking results. Luna handles lookups and routine tasks. GPT-6.1 Terra handles code fixes with understood interfaces, visual tasks, and writing from supplied material. GPT-6.2 Sol handles complex work, and GPT-6.2 Astra handles the hardest assignments or unresolved issues with serious consequences.
 
-The pack routes work by the capability each task requires instead of sending every task to a large model. That keeps expensive context and stronger models for the assignments that need them, while smaller adequate models handle the rest. The goal is lower token use, faster completion, and preserved correctness.
-
-The pack also coordinates independent work in parallel, waits for real dependencies, and validates results in proportion to their risk.
-
-This kit contains instruction-driven routing and scheduling policies. It does not enforce a dependency graph or guarantee that a model will select the right role. The evaluation suite supplies fixtures and records available evidence; bounded behavioral and comparative evidence is linked from the completed checklist, with failures and limits retained.
+The instructions tell agents when to work in parallel, wait for a dependency, or check a result before handing it off. They aim to save time and tokens while preserving correctness. Codex agents interpret these instructions themselves, so role choices and scheduling can vary. The [validation notes](validation/README.md) describe what has been checked and where evidence is still missing.
 
 ## Current status
 
@@ -22,9 +18,9 @@ Version 1.5.0 updates the Sol and Astra roles to GPT-6.2 and adds an advisor and
 
 Visual assignments include allowed actions, exclusive session ownership and a fresh check of the resulting state. Writing assignments include source material and checks for facts, qualifications and voice. Code assignments include targeted regression checks. Tool access alone does not authorize external changes.
 
-This routing follows OpenAI's [model selection guidance](https://developers.openai.com/api/docs/guides/model-selection), checked on October 27, 2026. It is a workload fit hypothesis, not a benchmark ranking. Keep difficult investigation, security review, planning and consequential verification on GPT-6.2 Sol, and expert work and brainstorming on GPT-6.2 Astra. Compare representative Terra and Sol tasks using identical inputs and reasoning effort before expanding Terra's scope.
+The Terra assignments follow OpenAI's [model selection guidance](https://developers.openai.com/api/docs/guides/model-selection), checked on October 27, 2026. Before expanding Terra's role, compare Terra and Sol on representative tasks with the same inputs and reasoning effort. Keep difficult investigation, security review, planning, and verification of high-impact claims on Sol. Use Astra for expert work and brainstorming.
 
-Evaluation has three levels, selected by the evidence needed rather than run automatically in sequence:
+Choose an evaluator based on the evidence you need. Each preset can be used on its own.
 
 | Preset | Model / effort | Scope |
 |---|---|---|
@@ -32,9 +28,9 @@ Evaluation has three levels, selected by the evidence needed rather than run aut
 | `visual_evaluator` | Terra / Medium | Actual images, screenshots, renders and visual media compared with criteria |
 | `evaluator` | GPT-6.2 Sol / High | Deep integrated critique and interactive UI/UX, API, mobile/debugger and file validation |
 
-All three share criteria, findings and targeted retesting rules. Workers can submit early artifacts directly; the parent retains scheduling and final acceptance. Evaluators may create assigned test evidence or operate authorized test state, but do not edit implementation or deliverables. Assigned acceptance gates require current evidence for every required criterion before a successful final response. Blocked checks and exhausted review budgets never imply a pass. Routine reviews stay with existing reviewer roles. Evaluation quality, active-tool workflows and efficiency have not been live-benchmarked. See [evaluation assignments](docs/ASSIGNMENTS.md#evaluation-assignments-and-checkpoints).
+All three use the same rules for criteria, findings, and retesting. Workers can send early work directly to the evaluator. Evaluators can collect evidence or use assigned test resources. They leave changes to the implementation and deliverables to the workers. The parent schedules work and decides when it is ready. If the parent makes evaluation a condition of completion, each required criterion needs a current pass. Use the reviewer roles for routine reviews. The pack has no live benchmark results for evaluation quality, tool use, or efficiency. See the [evaluation assignment guide](docs/ASSIGNMENTS.md#evaluation-assignments-and-checkpoints) for the workflow.
 
-The `advisor` preset uses GPT-6.2 Astra High, the pack's highest-capability configured tier, for focused on-demand consultation. Agents can ask for recommendations, alternatives and tradeoffs while retaining ownership of their work. Advice neither approves deliverables nor bypasses evaluator gates. The parent creates or reactivates the advisor when needed; routine choices stay local. There is no automatic weaker-model fallback. Its effectiveness has not been live-benchmarked.
+Use `advisor` for a focused question about an approach or tradeoff. The preset uses GPT-6.2 Astra High. The parent starts it when needed, and the requesting agent still owns the work. Required reviews still apply. Handle routine decisions locally. If the preset is unavailable, report it to the parent. The preset has no automatic fallback or live benchmark results.
 
 ## Contents
 
@@ -54,7 +50,7 @@ Authentication, personal MCP settings, runtime databases and private session fil
 
 ## Use the project
 
-Clone the repository, then open it as a trusted Codex project. Initialize submodules if you want the optional writing skill:
+Clone the repository and open it as a trusted Codex project. Include `--recurse-submodules` to fetch the optional writing skill:
 
 ```sh
 git clone --recurse-submodules https://github.com/lugui1998/lugui-agent-pack.git
@@ -62,7 +58,7 @@ git clone --recurse-submodules https://github.com/lugui1998/lugui-agent-pack.git
 
 Start a fresh task and verify its effective model. An explicit app/session selection or managed setting can override project defaults, and an already-running task may retain old role definitions.
 
-The Terra roles require Codex CLI 0.159.0 or later and account access to `gpt-6.1-terra`; see OpenAI's [model availability guidance](https://learn.chatgpt.com/docs/models). The older `targetCodex` metadata records the original validation target, not Terra compatibility.
+The Terra roles require Codex CLI 0.159.0 or later and account access to `gpt-6.1-terra`. The `targetCodex` field records the original validation version. See OpenAI's [model availability guidance](https://learn.chatgpt.com/docs/models).
 
 The project explicitly sets delegation depth to 2: main agent, optional coordinator, then leaf agents. The isolated CLI check and a live nested research run verified this setting. Omitting it left the coordinator without a spawn tool on the tested version. Leaf roles still receive a no-spawn instruction; this is a policy rule, not a separate permission boundary.
 
@@ -89,7 +85,7 @@ python scripts/agents.py --check
 
 The generator reports obsolete role files for review and leaves them in place. Keep the routing table in `AGENTS.md` aligned with the catalog. Generated files are the portable installation payload; target projects do not need the generator to use the roles.
 
-Live evaluations use your existing Codex sign-in and consume usage. Run them in isolated fixtures as described in [evals/README.md](evals/README.md). Compare correctness and end-to-end time on equivalent inputs; include all available agent usage and retain unknown totals when telemetry is incomplete. A routing report or green unit test does not establish model quality or speed.
+Live evaluations use your existing Codex sign-in and count against your usage. Run them in isolated fixtures as described in [evals/README.md](evals/README.md). Compare correctness and elapsed time on equivalent inputs. Include recorded agent usage and mark totals as unknown when telemetry is incomplete. Use live comparisons to assess model quality and speed.
 
 ## Updates
 

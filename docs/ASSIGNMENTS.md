@@ -1,6 +1,6 @@
 # Assignment and result examples
 
-Use these fields for substantial work. Short direct tasks do not need a written task board. The runtime policy in AGENTS.md is self-contained and does not require loading this document on each request.
+Use these templates for assignments that need coordination. For short tasks, a direct brief is enough. [AGENTS.md](../AGENTS.md) contains the runtime instructions.
 
 ## Assignment
 
@@ -17,7 +17,7 @@ Checks: Existing parser cases and targeted new cases; integration owner checks c
 State: blocked on A.
 ```
 
-For related parallel assignments, the parent keeps a compact ownership overview and includes a very short summary of relevant peers' scopes and resources in each brief. Supply actual peer IDs when direct collaboration is useful, and update affected agents only on meaningful changes. Agents report concrete scope to the parent when their chosen approach adds details absent from the assignment; they need not acknowledge or repeat a precise brief. The parent checks for duplicates. Direct peer messages are for useful evidence, questions and dependency handoffs, not introductions or routine progress reports. This is a messaging protocol, not an enforced scheduler or resource lock.
+For parallel assignments, the parent keeps a list of who owns each task and resource. Include relevant peers and their resources in each brief. Share actual agent IDs when peers need to exchange evidence, ask questions, or hand off a dependency. Tell the parent when your approach adds work the brief didn't cover so it can check for overlap. Update affected peers when the change affects their work. Agents use these messages to coordinate shared resources themselves.
 
 Use these additional fields where they resolve real coordination needs:
 
@@ -39,7 +39,7 @@ For a request for many distinct ideas, divide useful creative directions across 
 
 For a batch of media encodes or other mechanical computation, an execution owner can manage multiple processes without creating multiple thinking agents. Inspect available hardware, installed tool capabilities and current load; select compatible acceleration and a bounded process/thread budget. Compare representative throughput where worthwhile, preserving the requested quality and format. Record each input, unique output, process identifier, exit status and validation result; do not launch the same job twice. Coordinate the resource budget with other workstreams. This example specifies a workflow, not a claim about any particular GPU's engine count or encoder support.
 
-For stronger assignments include the actual reason: uncertain shared state, conflicting causal evidence, or another concrete judgment requirement. Preserve original user wording where paraphrasing could lose a constraint.
+When assigning a stronger model, explain what makes the work difficult. For example, agents may disagree about the cause of a bug or need to reason about shared state. Quote the user's wording when a paraphrase could lose a constraint.
 
 Name inputs and outputs separately when a request involves existing documents and new reports. Do not ask a read-only specialist to create the parent's output files. For delegated coordination, retain the actual child IDs and tool results; invented task labels and parallel commands do not establish that other agents ran. If delegation is unavailable, return the ready briefs to the parent.
 
@@ -55,7 +55,7 @@ All three Terra roles use Medium reasoning effort. Simple extraction and mechani
 
 ## Evaluation assignments and checkpoints
 
-Choose `quick_evaluator` for bounded snippet/log/service checks, `visual_evaluator` for visual artifacts, or `evaluator` for deep integrated critique and active UI/API/mobile/file validation. Select by needed evidence, not a mandatory escalation ladder. A routine final review can stay with `reviewer`; avoid duplicate review coverage. The parent supplies the original goal, accepted constraints, audience, outputs, worker IDs, review scope and budget. The evaluator proposes observable criteria early and separates requirements from optional polish. The parent resolves ambiguities and any changes to acceptance criteria without silently weakening requirements.
+Use `quick_evaluator` for a snippet, log, or short service check, `visual_evaluator` for visual artifacts, and `evaluator` when the work needs deeper review or hands-on checks across a UI, API, mobile app, or file. Use `reviewer` for routine final reviews. Assign each check once unless it needs independent verification. The parent supplies the goal, agreed constraints, audience, outputs, worker IDs, review scope, and budget. The evaluator proposes criteria that can be checked and marks optional suggestions as such. The parent resolves ambiguity and records changes to the acceptance criteria. Only the user can waive a requirement.
 
 ```text
 Owner: evaluator; cross-deliverable consistency and early flaw detection need deeper judgment.
@@ -75,9 +75,9 @@ Findings identify the criterion, location/evidence, impact, minimum correction o
 
 These are instruction-level behaviors. Configuration tests establish the preset's wiring, not that agents reliably detect flaws or reduce rework. Behavioral evaluation should include an early cross-artifact contradiction, adequate work requiring no changes, a deliberately partial submission, a correction with regression risk and missing evidence that must remain inconclusive.
 
-Quick feedback is triggered by meaningful submissions such as a changed function, an endpoint response or a completed test. It is not literal uninterrupted monitoring of another agent's edits. Suggestions for clearer logs or more auditable structure should identify a concrete diagnostic benefit and remain optional unless necessary for an agreed criterion.
+Request quick feedback when there is something specific to inspect, such as a changed function, an endpoint response, or a completed test. If you suggest clearer logs or a structural change, explain what problem it would make easier to diagnose. Treat the suggestion as optional unless an agreed criterion requires it.
 
-Visual review identifies the inspected image/render/frame and its reference. It does not prove hidden model geometry, temporal video behavior or UI functionality from a screenshot. Deep review uses relevant available skills for actual interactions and captures steps, environment, expected versus observed outcomes and saved-state evidence. Assign mutable sessions exclusively; allow temporary test evidence without allowing source fixes. Missing capabilities leave the affected criteria blocked and are reported to the parent.
+For visual review, identify the image, render, or frame you inspected and the reference you used. Report what the sample shows. A screenshot alone cannot verify hidden model geometry, motion through a video, or whether a UI control works. For deeper review, use the relevant skills to perform the interaction. Record the steps, environment, expected and observed results, and evidence from the saved state. Give one evaluator control of each session that can change state. Evaluators can save temporary test evidence. Workers make source fixes. Tell the parent which criteria are blocked if a required tool or capability is missing.
 
 Before successful completion, the parent gathers a current pass for each required gated criterion. A new build that invalidates evidence requires the relevant recheck. A partial pass, a service returning HTTP 200, a screenshot or a worker's assertion alone cannot substitute for an unperformed required check. When a review budget is exhausted, reassign or escalate the remaining work; if genuinely blocked, report the exact missing input/access and unfinished criteria. Do not silently waive criteria or keep retrying without new evidence. User-requested changes or waivers must be recorded explicitly.
 
