@@ -44,19 +44,21 @@ Use `advisor` for a focused question about an approach or tradeoff. The preset u
 - `scripts/install.py`, `scripts/install.ps1`, `scripts/install.sh`: cross-platform installation with dry runs and ownership checks.
 - `evals/`: fixtures, frozen original configuration, comparison variants and live-run tooling.
 - `tests/`: offline checks for generation, installation and evaluation bookkeeping.
-- `.agents/skills/stop-slop/`: optional upstream writing skill, tracked as a Git submodule.
+- [`no-slop`](.agents/skills/no-slop/SKILL.md): the pack's guide to writing and editing clear, specific prose.
 
 Authentication, personal MCP settings, runtime databases and private session files are not part of the kit.
 
 ## Use the project
 
-Clone the repository and open it as a trusted Codex project. Include `--recurse-submodules` to fetch the optional writing skill:
+Clone the repository and open it as a trusted Codex project:
 
 ```sh
-git clone --recurse-submodules https://github.com/lugui1998/lugui-agent-pack.git
+git clone https://github.com/lugui1998/lugui-agent-pack.git
 ```
 
 Start a fresh task and verify its effective model. An explicit app/session selection or managed setting can override project defaults, and an already-running task may retain old role definitions.
+
+Use `$no-slop` to draft or revise prose with the bundled writing guide. Add `--skills install` when installing the pack in another project or globally to make the skill available there.
 
 The Terra roles require Codex CLI 0.159.0 or later and account access to `gpt-6.1-terra`. The `targetCodex` field records the original validation version. See OpenAI's [model availability guidance](https://learn.chatgpt.com/docs/models).
 
@@ -91,4 +93,4 @@ Live evaluations use your existing Codex sign-in and count against your usage. R
 
 Update the checkout, inspect the changes, regenerate if you edited source prompts, and run the installer with `--update --dry-run` before applying. The update report identifies obsolete managed roles without deleting user files. See the installation guide for platform-specific options and conflict handling.
 
-The parent repository pins the writing skill's commit. Review upstream changes before updating its submodule pointer.
+No Slop replaces the former Stop Slop skill. See the [installation guide](INSTALL.md#replace-a-previous-stop-slop-installation) if you installed Stop Slop separately through an older pack.

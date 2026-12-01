@@ -1,4 +1,6 @@
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+import io
 import json
 import os
 import shutil
@@ -7,6 +9,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from scripts import install
 
 try:
     import tomllib
@@ -15,6 +20,7 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = ROOT / "scripts" / "install.py"
+SKILL = Path(".agents/skills/no-slop")
 
 
 class InstallerTests(unittest.TestCase):
@@ -41,9 +47,7 @@ class InstallerTests(unittest.TestCase):
         shutil.copy2(ROOT / "AGENTS.md", kit / "AGENTS.md")
         shutil.copytree(ROOT / ".codex", kit / ".codex")
         shutil.copytree(ROOT / "agents", kit / "agents")
-        skill = kit / ".agents" / "skills" / "stop-slop"
-        skill.mkdir(parents=True)
-        shutil.copy2(ROOT / ".agents" / "skills" / "stop-slop" / "SKILL.md", skill / "SKILL.md")
+        shutil.copytree(ROOT / SKILL, kit / SKILL)
         return kit
 
     @staticmethod
@@ -142,7 +146,7 @@ class InstallerTests(unittest.TestCase):
             (("instructions", "source"), "../outside"),
             (("agents", "source"), "../outside"),
             (("projectConfig",), "../outside.toml"),
-            (("skill", "source"), str(ROOT / ".agents" / "skills" / "stop-slop")),
+            (("skill", "source"), str(ROOT / SKILL)),
             (("skill", "name"), "../outside"),
             (("instructions", "marker"), "bad/name"),
             (("agentCatalog",), "../outside/catalog.json"),
@@ -394,41 +398,86 @@ class InstallerTests(unittest.TestCase):
             second = self.current(root / "unused", home, *args, scope="global")
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertIn("already points to the kit skill", second.stdout)
-            self.assertTrue((home / "skills" / "stop-slop" / "SKILL.md").is_file())
+            self.assertTrue((home / "skills" / "no-slop" / "SKILL.md").samefile(ROOT / SKILL / "SKILL.md"))
 
-    def test_project_submodule_repeat_is_idempotent(self):
-        if shutil.which("git") is None: self.skipTest("git unavailable")
+    def test_project_skill_copies_bundle_and_updates_unchanged_files(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kit = self.make_kit(root); upstream = root / "upstream"; upstream.mkdir()
-            (upstream / "SKILL.md").write_text("# Test skill\n", encoding="utf-8")
-            subprocess.run(["git", "init", str(upstream)], check=True, capture_output=True)
-            subprocess.run(["git", "-C", str(upstream), "add", "SKILL.md"], check=True, capture_output=True)
-            subprocess.run(["git", "-C", str(upstream), "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "initial"], check=True, capture_output=True)
-            manifest_path = kit / "kit.json"; manifest = json.loads(manifest_path.read_text(encoding="utf-8")); manifest["skill"]["upstream"] = str(upstream); manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            project = root / "project"; subprocess.run(["git", "init", str(project)], check=True, capture_output=True)
-            home = root / "home"; installer = kit / "scripts" / "install.py"; args = ("--instructions", "skip", "--skills", "install", "--apply"); env = {"GIT_ALLOW_PROTOCOL": "file"}
-            first = self.invoke(installer, project, home, *args, extra_env=env)
+            root = Path(directory)
+            kit = self.make_kit(root)
+            project, home = root / "project", root / "home"
+            project.mkdir()
+            installer = kit / "scripts" / "install.py"
+            args = ("--instructions", "skip", "--skills", "install")
+
+            preview = self.invoke(installer, project, home, *args, "--dry-run")
+            self.assertEqual(preview.returncode, 0, preview.stderr)
+            self.assertFalse((project / SKILL).exists())
+
+            first = self.invoke(installer, project, home, *args, "--apply")
             self.assertEqual(first.returncode, 0, first.stderr)
-            second = self.invoke(installer, project, home, *args, extra_env=env)
+            for name in ("SKILL.md", "agents/openai.yaml"):
+                self.assertEqual((kit / SKILL / name).read_bytes(), (project / SKILL / name).read_bytes())
+            self.assertFalse((project / ".git").exists())
+            self.assertFalse((project / ".gitmodules").exists())
+
+            second = self.invoke(installer, project, home, *args, "--apply")
             self.assertEqual(second.returncode, 0, second.stderr)
-            self.assertIn("expected upstream", second.stdout)
-            shutil.rmtree(project / ".agents" / "skills" / "stop-slop")
-            third = self.invoke(installer, project, home, *args, extra_env=env)
+            self.assertNotIn("[ADD]", second.stdout)
+            self.assertNotIn("[UPDATE]", second.stdout)
+
+            source = kit / SKILL / "SKILL.md"
+            source.write_bytes(source.read_bytes() + b"\nNew guidance.\n")
+            third = self.invoke(installer, project, home, *args, "--update", "--apply")
             self.assertEqual(third.returncode, 0, third.stderr)
-            self.assertIn("initialize the already configured submodule", third.stdout)
-            self.assertTrue((project / ".agents" / "skills" / "stop-slop" / "SKILL.md").is_file())
+            target = project / SKILL / "SKILL.md"
+            self.assertEqual(source.read_bytes(), target.read_bytes())
+            self.assertIn("[BACKUP]", third.stdout)
+
+            target.write_bytes(b"Local edit\n")
+            conflict = self.invoke(installer, project, home, *args, "--update", "--apply")
+            self.assertEqual(conflict.returncode, 2, conflict.stderr)
+            self.assertEqual(b"Local edit\n", target.read_bytes())
+
+    def test_update_reports_old_skill_and_leaves_it_in_place(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project, home = root / "project", root / "home"
+            old_skill = project / ".agents" / "skills" / "stop-slop"
+            old_skill.mkdir(parents=True)
+            old_file = old_skill / "SKILL.md"
+            old_file.write_bytes(b"Legacy skill\n")
+            state = self.state_path(project, home)
+            state.parent.mkdir(parents=True)
+            state.write_text(
+                f"managed\tskill-submodule\t{old_skill.resolve()}\thash\tsubmodule\tupstream\ttrue\n",
+                encoding="utf-8",
+            )
+            result = self.current(project, home, "--instructions", "skip", "--skills", "install", "--update", "--apply")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"[STALE] {old_skill.resolve()}", result.stdout)
+            self.assertEqual(b"Legacy skill\n", old_file.read_bytes())
+            self.assertTrue((project / SKILL / "SKILL.md").is_file())
 
     def test_partial_commit_failure_saves_prior_ownership(self):
-        if shutil.which("git") is None: self.skipTest("git unavailable")
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory); kit = self.make_kit(root)
-            manifest_path = kit / "kit.json"; manifest = json.loads(manifest_path.read_text(encoding="utf-8")); manifest["skill"]["upstream"] = str(root / "missing-upstream"); manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-            project = root / "project"; subprocess.run(["git", "init", str(project)], check=True, capture_output=True); home = root / "home"
-            result = self.invoke(kit / "scripts" / "install.py", project, home, "--instructions", "skip", "--skills", "install", "--apply", extra_env={"GIT_ALLOW_PROTOCOL": "file"})
-            self.assertEqual(result.returncode, 2)
+            root = Path(directory)
+            project, home = root / "project", root / "home"
+            project.mkdir()
+            args = install.parse_args(["--target-project", str(project), "--instructions", "skip", "--skills", "install", "--apply"])
+            write = install.Installer.replace_bytes
+
+            def fail_on_skill(installer, path, payload, backup):
+                if project.resolve() / SKILL in path.parents:
+                    raise OSError("simulated skill write failure")
+                write(installer, path, payload, backup)
+
+            stderr = io.StringIO()
+            with patch.dict(os.environ, {"CODEX_HOME": str(home)}), patch.object(install.Installer, "replace_bytes", fail_on_skill):
+                with redirect_stdout(io.StringIO()), redirect_stderr(stderr):
+                    self.assertEqual(install.Installer(args).run(), 2)
             state = self.state_path(project, home).read_text(encoding="utf-8")
             self.assertIn("\tagent\t", state); self.assertTrue((project / ".codex" / "agents" / "worker.toml").is_file())
-            self.assertIn("ownership state was saved", result.stderr)
+            self.assertIn("ownership state was saved", stderr.getvalue())
 
     def test_moved_v1_source_path_is_not_stale(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -9,7 +9,6 @@ operation that completed, even when a later operation fails.
 from __future__ import annotations
 
 import argparse
-import configparser
 import hashlib
 import json
 import os
@@ -781,44 +780,6 @@ class Installer:
                 raise OSError(f"symlink failed ({symlink_error}); junction failed ({result.stderr.strip()})")
             return "junction"
 
-    @staticmethod
-    def normalize_git_url(value: str) -> str:
-        value = value.strip().rstrip("/")
-        if value.endswith(".git"):
-            value = value[:-4]
-        if "://" not in value and not value.startswith("git@"):
-            try:
-                return os.path.normcase(str(Path(value).expanduser().resolve()))
-            except OSError:
-                pass
-        return value.casefold()
-
-    @staticmethod
-    def git(project: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["git", "-C", str(project), *arguments], text=True, capture_output=True)
-
-    @staticmethod
-    def submodule_url(project: Path, relative: str) -> str | None:
-        modules = project / ".gitmodules"
-        if not modules.is_file():
-            return None
-        parser = configparser.RawConfigParser()
-        try:
-            parser.read(modules, encoding="utf-8")
-        except configparser.Error:
-            return None
-        normalized = relative.replace("\\", "/")
-        for section in parser.sections():
-            if section.startswith("submodule ") and parser.get(section, "path", fallback="").replace("\\", "/") == normalized:
-                return parser.get(section, "url", fallback=None)
-        return None
-
-    def verified_submodule(self, target: Path, upstream: str) -> bool:
-        if not target.is_dir() or not (target / ".git").exists():
-            return False
-        remote = self.git(target, "remote", "get-url", "origin")
-        return remote.returncode == 0 and self.normalize_git_url(remote.stdout) == self.normalize_git_url(upstream)
-
     def plan_skills(self) -> None:
         if self.args.skills == "skip":
             self.action("SKIP", "skills", "requested by --skills skip")
@@ -826,7 +787,7 @@ class Installer:
 
         source = self.skill_source
         if not source.is_dir() or not (source / "SKILL.md").is_file():
-            self.conflict(source, "kit skill source is unavailable; initialize submodules first")
+            self.conflict(source, "bundled skill source or SKILL.md is missing")
             return
 
         if self.args.scope == "global":
@@ -850,56 +811,23 @@ class Installer:
             self.add_operation("LINK", target, f"link to {source} (symlink, with Windows junction fallback)", link)
             return
 
-        relative = self.skill_source.relative_to(self.root).as_posix()
-        target = self.project / relative
-        upstream = self.manifest["skill"]["upstream"]
+        target = self.project / ".agents" / "skills" / self.skill_name
         if not self.require_target(target):
             return
-        if not self.require_target(self.project / ".gitmodules"):
+        if target.is_symlink() or target.resolve() != target or (target.exists() and not target.is_dir()):
+            self.conflict(target, "project skill path must be a regular directory")
             return
-        if self.git(self.project, "rev-parse", "--show-toplevel").returncode != 0:
-            self.conflict(target, "project skill installation requires a Git repository")
-            return
-
-        configured = self.submodule_url(self.project, relative)
-        if configured:
-            if self.normalize_git_url(configured) != self.normalize_git_url(upstream):
-                self.conflict(target, f".gitmodules configures a different upstream: {configured}")
-                return
-            if self.verified_submodule(target, upstream):
-                self.action("SKIP", target, "existing Git submodule is configured for the expected upstream")
-                self.pending_state.append(StateRecord("skill-submodule", str(target), self.file_hash(target / "SKILL.md"), "submodule", upstream, "false"))
-                return
-
-            target_empty = not target.exists() or (target.is_dir() and not any(target.iterdir()))
-            if not target_empty:
-                self.conflict(target, "configured submodule is modified, partially initialized, or cannot be verified")
-                return
-
-            def initialize() -> Iterable[StateRecord]:
-                self.assert_target(target)
-                self.assert_target(self.project / ".gitmodules")
-                result = self.git(self.project, "submodule", "update", "--init", "--", relative)
-                if result.returncode != 0 or not self.verified_submodule(target, upstream):
-                    raise RuntimeError(result.stderr.strip() or "submodule initialization could not be verified")
-                return [StateRecord("skill-submodule", str(target), self.file_hash(target / "SKILL.md"), "submodule", upstream, "true")]
-
-            self.add_operation("SUBMODULE", target, "initialize the already configured submodule", initialize)
-            return
-
-        if target.exists() or target.is_symlink():
-            self.conflict(target, "existing skill path is not the expected Git submodule")
-            return
-
-        def add_submodule() -> Iterable[StateRecord]:
-            self.assert_target(target)
-            self.assert_target(self.project / ".gitmodules")
-            result = self.git(self.project, "submodule", "add", upstream, relative)
-            if result.returncode != 0 or not self.verified_submodule(target, upstream):
-                raise RuntimeError(result.stderr.strip() or "submodule add could not be verified")
-            return [StateRecord("skill-submodule", str(target), self.file_hash(target / "SKILL.md"), "submodule", upstream, "true")]
-
-        self.add_operation("SUBMODULE", target, f"add {upstream}", add_submodule)
+        for entry in sorted(source.rglob("*")):
+            destination = target / entry.relative_to(source)
+            if entry.is_symlink() or entry.resolve() != entry:
+                self.conflict(entry, "bundled skill entries must not be links")
+            elif destination.is_symlink() or destination.resolve() != destination:
+                self.conflict(destination, "project skill entries must not be redirected")
+            elif entry.is_dir():
+                if destination.exists() and not destination.is_dir():
+                    self.conflict(destination, "bundled skill needs a directory here")
+            elif entry.is_file():
+                self.plan_file("skill-file", entry, destination)
 
     def plan_stale(self) -> None:
         if not self.args.update:
@@ -910,6 +838,8 @@ class Installer:
             legacy_name = record.source.replace("\\", "/").rsplit("/", 1)[-1]
             if record.kind == "agent" and record.source not in active_sources and legacy_name not in active_names:
                 self.action("STALE", record.path, "previously managed role is no longer in this kit; no deletion was performed")
+            elif record.kind in {"skill-link", "skill-submodule"} and Path(record.path).name == "stop-slop":
+                self.action("STALE", record.path, "No Slop replaces this previously managed skill; review and remove it separately if no longer needed")
 
     def plan(self) -> None:
         if not self.state_path_safe:

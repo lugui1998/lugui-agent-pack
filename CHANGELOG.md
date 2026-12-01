@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Replaced the external Stop Slop skill with No Slop, a writing guide maintained in this repository.
+- Project installs copy the bundled skill files without Git or network access.
+
 ## 1.5.0
 
 - Updated Sol and Astra roles to GPT-6.2.

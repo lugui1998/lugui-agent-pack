@@ -1,7 +1,7 @@
 # Install Lugui Agent Pack
 
 The installer can add the pack's instructions and agents to one project or your Codex home.
-The optional `stop-slop` skill comes from an upstream Git submodule.
+The pack includes [No Slop](.agents/skills/no-slop/SKILL.md), an optional writing and editing guide.
 
 ## Ask Codex to install it
 
@@ -130,21 +130,28 @@ use `--config preserve` or `--config replace` deliberately. Merge adds missing k
 matches, and updates only unchanged keys previously owned by the kit. Unrelated TOML and comments
 remain.
 
-`global` installs agents under `CODEX_HOME/agents`, merges the kit instructions into the global
-`CODEX_HOME/AGENTS.md`, and can link the upstream skill in the personal skill location. The link is
-a directory symlink where supported, with a directory-junction fallback on Windows.
+`global` installs agents under `CODEX_HOME/agents` and merges the kit instructions into the global
+`CODEX_HOME/AGENTS.md`.
 
 Use `--dry-run` first. `--apply` writes the planned changes once all checks pass. `--update` reports
 obsolete managed role files for manual cleanup. Session and app selections can override the defaults
-reported by the installer. Use `--skills install` to set up the skill. The installer preserves an
-existing skill path. If the global link or project submodule already points to the expected source,
-the installer reuses it and initializes the project submodule if needed.
+reported by the installer. Use `--skills install` to add No Slop. Project installs copy the bundled
+files into `.agents/skills/no-slop/` and can update unchanged copies the installer manages. Global
+installs link `CODEX_HOME/skills/no-slop/` to the kit checkout with a directory symlink or a Windows
+junction. A conflicting local file or link blocks the install.
 
 Choose project installation to keep changes in one project. Confirm a global installation before
 the installer writes to your Codex home.
 
 When appending, review the resulting `AGENTS.md` carefully. The kit's delegation, role-routing,
 and research instructions may duplicate or conflict with instructions already in the file.
+
+## Replace a previous Stop Slop installation
+
+Run the installer with `--skills install --update` for the scope you previously used. Start with
+`--dry-run`, then use `--apply`. The update reports a previously managed Stop Slop path for review.
+Remove the old personal skill link or project submodule separately if you no longer use it. For an
+old project submodule, remove its Git registration as well as its working directory.
 
 ## Verify the effective setup
 
