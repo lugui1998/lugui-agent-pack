@@ -16,6 +16,14 @@ class AgentCatalogTests(unittest.TestCase):
         for relative, expected in agents.render().items():
             self.assertEqual((ROOT / relative).read_text(encoding="utf-8"), expected, relative)
 
+    def test_astra_model_and_reasoning_efforts(self):
+        expected = {"expert_worker": "high", "brainstorm": "low", "expert": "high", "advisor": "high"}
+        roles = agents.load_catalog()["roles"]
+        self.assertEqual(
+            {r["name"]: (r["model"], r["effort"]) for r in roles if r["model"].endswith("-astra")},
+            {name: ("gpt-6.3-astra", effort) for name, effort in expected.items()},
+        )
+
     def test_explicit_efforts_and_least_privilege_roles(self):
         for path, text in agents.render().items():
             data = agents.tomllib.loads(text)
@@ -50,7 +58,7 @@ class AgentCatalogTests(unittest.TestCase):
                            "docs_researcher", "web_searcher", "web_coordinator", "quick_evaluator"},
             "gpt-6.2-sol": {"deep_explorer", "complex_worker", "test_diagnostician", "deep_reviewer",
                            "security_reviewer", "planner", "web_verifier", "evaluator"},
-            "gpt-6.2-astra": {"expert_worker", "brainstorm", "expert", "advisor"},
+            "gpt-6.3-astra": {"expert_worker", "brainstorm", "expert", "advisor"},
         }
         for model, names in preserved_models.items():
             self.assertEqual({name for name, role in roles.items() if role["model"] == model}, names)
@@ -90,7 +98,7 @@ class AgentCatalogTests(unittest.TestCase):
         self.assertEqual(role["template"], "advise")
         self.assertEqual(role["fallbacks"], [])
         rendered = agents.tomllib.loads(agents.render()[".codex/agents/advisor.toml"])
-        self.assertEqual(rendered["model"], "gpt-6.2-astra")
+        self.assertEqual(rendered["model"], "gpt-6.3-astra")
         self.assertEqual(rendered["model_reasoning_effort"], "high")
         self.assertEqual(rendered["sandbox_mode"], "read-only")
         instructions = rendered["developer_instructions"]

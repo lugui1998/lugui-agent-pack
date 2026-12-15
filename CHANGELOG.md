@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated all four Astra roles to GPT-6.3. Brainstorming stays at Low effort, and the other three roles stay at High.
+
 ## 1.5.0
 
 - Updated Sol and Astra roles to GPT-6.2.

@@ -1,12 +1,12 @@
 # Lugui Agent Pack
 
-Lugui Agent Pack gives Codex instructions for choosing models, assigning work, and checking results. Luna handles lookups and routine tasks. GPT-6.1 Terra handles code fixes with understood interfaces, visual tasks, and writing from supplied material. GPT-6.2 Sol handles complex work, and GPT-6.2 Astra handles the hardest assignments or unresolved issues with serious consequences.
+Lugui Agent Pack gives Codex instructions for choosing models, assigning work, and checking results. Luna handles lookups and routine tasks. GPT-6.1 Terra handles code fixes with understood interfaces, visual tasks, and writing from supplied material. GPT-6.2 Sol handles complex work, and GPT-6.3 Astra handles the hardest assignments or unresolved issues with serious consequences.
 
 The instructions tell agents when to work in parallel, wait for a dependency, or check a result before handing it off. They aim to save time and tokens while preserving correctness. Codex agents interpret these instructions themselves, so role choices and scheduling can vary. The [validation notes](validation/README.md) describe what has been checked and where evidence is still missing.
 
 ## Current status
 
-Version 1.5.0 updates the Sol and Astra roles to GPT-6.2 and adds an advisor and three evaluator presets. The main default is Luna Medium, and unnamed helpers use Luna Low. Role files pin both model and effort. See the [changelog](CHANGELOG.md) for release changes and [validation notes](validation/README.md) for evidence and limitations.
+The current branch uses GPT-6.3 Astra for brainstorming at Low effort and for advice, expert review, and expert implementation at High effort. The main default is Luna Medium, and unnamed helpers use Luna Low. Role files pin both model and effort. See the [changelog](CHANGELOG.md) for release changes and [validation notes](validation/README.md) for evidence and limitations.
 
 ## Where Terra fits
 
@@ -30,7 +30,7 @@ Choose an evaluator based on the evidence you need. Each preset can be used on i
 
 All three use the same rules for criteria, findings, and retesting. Workers can send early work directly to the evaluator. Evaluators can collect evidence or use assigned test resources. They leave changes to the implementation and deliverables to the workers. The parent schedules work and decides when it is ready. If the parent makes evaluation a condition of completion, each required criterion needs a current pass. Use the reviewer roles for routine reviews. The pack has no live benchmark results for evaluation quality, tool use, or efficiency. See the [evaluation assignment guide](docs/ASSIGNMENTS.md#evaluation-assignments-and-checkpoints) for the workflow.
 
-Use `advisor` for a focused question about an approach or tradeoff. The preset uses GPT-6.2 Astra High. The parent starts it when needed, and the requesting agent still owns the work. Required reviews still apply. Handle routine decisions locally. If the preset is unavailable, report it to the parent. The preset has no automatic fallback or live benchmark results.
+Use `advisor` for a focused question about an approach or tradeoff. The preset uses GPT-6.3 Astra High. The parent starts it when needed, and the requesting agent still owns the work. Required reviews still apply. Handle routine decisions locally. If the preset is unavailable, report it to the parent. The preset has no automatic fallback or live benchmark results.
 
 ## Contents
 

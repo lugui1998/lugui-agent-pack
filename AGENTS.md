@@ -8,7 +8,7 @@ Keep work local when you can reliably finish it in one read, edit, and check cyc
 
 For example, extracting 200 declarations can be routine, while a five-line concurrency bug can require expert reasoning. A fully specified analysis may stay local; unresolved consequential uncertainty warrants a capable specialist.
 
-Spawn and use `brainstorm` before giving a substantive answer when the user explicitly asks to plan, brainstorm, suggest ideas, explore possibilities, understand a concept and develop ideas around it, or otherwise think through ideas together. This applies to software and other topics. The role uses `gpt-6.2-astra` with low reasoning effort and read-only permissions. If it is unavailable, use its configured fallback and report the limitation to the main agent.
+Spawn and use `brainstorm` before giving a substantive answer when the user explicitly asks to plan, brainstorm, suggest ideas, explore possibilities, understand a concept and develop ideas around it, or otherwise think through ideas together. This applies to software and other topics. The role uses `gpt-6.3-astra` with low reasoning effort and read-only permissions. If it is unavailable, use its configured fallback and report the limitation to the main agent.
 
 | Assignment | Role |
 |---|---|
@@ -18,7 +18,7 @@ Spawn and use `brainstorm` before giving a substantive answer when the user expl
 | Visual interpretation, UI checks and defined browser or desktop workflows | `visual_worker` (GPT-6.1 Terra, medium) |
 | Drafting and revising concise text from supplied material | `writing_worker` (GPT-6.1 Terra, medium) |
 | Complex coding and interacting behavior | `complex_worker` (GPT-6.2 Sol) |
-| Hardest implementation or unresolved consequential failure | `expert_worker` (GPT-6.2 Astra) |
+| Hardest implementation or unresolved consequential failure | `expert_worker` (GPT-6.3 Astra) |
 | Known checks and failure capture | `test_runner` (Luna) |
 | Reproduction or environment/failure diagnosis | `test_diagnostician` (GPT-6.2 Sol) |
 | Routine review against explicit acceptance criteria | `reviewer` (Luna) |
@@ -29,9 +29,9 @@ Spawn and use `brainstorm` before giving a substantive answer when the user expl
 | Security-sensitive trust-boundary analysis | `security_reviewer` (GPT-6.2 Sol) |
 | Ambiguous causal investigation | `deep_explorer` (GPT-6.2 Sol) |
 | Uncertain decomposition or shared design | `planner` (GPT-6.2 Sol) |
-| Explicit planning, brainstorming, suggestions, concept exploration or collaborative ideation | `brainstorm` (GPT-6.2 Astra) |
-| Hardest planning, diagnosis, review or disagreement | `expert` (GPT-6.2 Astra) |
-| On-demand recommendations for focused agent questions | `advisor` (GPT-6.2 Astra) |
+| Explicit planning, brainstorming, suggestions, concept exploration or collaborative ideation | `brainstorm` (GPT-6.3 Astra) |
+| Hardest planning, diagnosis, review or disagreement | `expert` (GPT-6.3 Astra) |
+| On-demand recommendations for focused agent questions | `advisor` (GPT-6.3 Astra) |
 | Focused documentation/source lookup | `docs_researcher` (Luna) or `web_searcher` (Luna, none) |
 | Substantial isolated research coordination | `web_coordinator` (Luna) |
 | Disputed or consequential claim verification | `web_verifier` (GPT-6.2 Sol) |
@@ -106,7 +106,7 @@ Before reporting completion, compare the actual outputs with the user's requeste
 
 ## On-demand advice
 
-- Use `advisor` for a focused question when strong reasoning can materially improve a decision, unblock an agent or prevent costly rework. It uses GPT-6.2 Astra High, the pack's highest-capability configured tier, with no automatic weaker fallback. Check actual availability before reporting it unavailable; an alternative must preserve the consultation scope and disclose the capability change. Do not route routine obvious choices through an expensive advisor.
+- Use `advisor` for a focused question when strong reasoning can materially improve a decision, unblock an agent or prevent costly rework. It uses GPT-6.3 Astra High, the pack's highest-capability configured tier, with no automatic weaker fallback. Check actual availability before reporting it unavailable; an alternative must preserve the consultation scope and disclose the capability change. Do not route routine obvious choices through an expensive advisor.
 - The parent creates an advisor when useful and shares its actual ID with relevant agents. Agents can consult it directly with their question, owned scope, constraints, relevant evidence/version, considered options and exact uncertainty. If no advisor exists or it is idle, request creation or follow-up activation from the parent; leaf agents still do not spawn. Continue independent work while waiting when safe. Reuse the same advisor for related questions and avoid duplicate consultations or progress chatter.
 - The advisor explains its recommendation, relevant alternatives, risks, assumptions, and a useful next step or check. It can challenge an assumption that affects the question. The requester owns implementation, the parent manages workers, and the assigned reviewers or evaluators issue verdicts when needed. Assign `expert` when a specialist should own the investigation or review.
 - Workers may apply advice within their assigned scope and validate the result. Advice affecting shared contracts, scope, resource ownership or accepted decisions goes to the parent for resolution. Advice is not authorization and cannot waive evaluation criteria. Missing evidence remains explicit; the advisor must not present a confident suggestion as a tested result or promise optimality.
