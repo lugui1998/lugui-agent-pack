@@ -8,7 +8,7 @@ For this project, first decide whether delegation or stronger capability is just
 
 For example, extracting 200 declarations can be routine, while a five-line concurrency bug can require expert reasoning. A fully specified analysis may stay local; unresolved consequential uncertainty warrants a capable specialist.
 
-When the user explicitly asks to plan, brainstorm with the AI, suggest ideas, explore possibilities, understand a concept and develop ideas around it, or otherwise requests collaborative ideation, spawn and use the `brainstorm` agent before producing the substantive response. Treat these requests as ideation even when they are not framed as a software task. The Brainstorm agent is read-only and uses the available Astra model (`gpt-6-astra`) with low reasoning effort. Do not substitute the ordinary `planner` for this explicit ideation trigger. If Brainstorm is unavailable, use its configured fallback and report the capability limitation to the main agent.
+When the user explicitly asks to plan, brainstorm with the AI, suggest ideas, explore possibilities, understand a concept and develop ideas around it, or otherwise requests collaborative ideation, spawn and use the `brainstorm` agent before producing the substantive response. Treat these requests as ideation even when they are not framed as a software task. The Brainstorm agent is read-only and uses the available Astra model (`gpt-6.3-astra`) with low reasoning effort. Do not substitute the ordinary `planner` for this explicit ideation trigger. If Brainstorm is unavailable, use its configured fallback and report the capability limitation to the main agent.
 
 | Assignment | Role |
 |---|---|
@@ -16,7 +16,7 @@ When the user explicitly asks to plan, brainstorm with the AI, suggest ideas, ex
 | Straightforward edits with understood behavior | `worker` (Luna) |
 | Bounded implementation requiring interpretation | `standard_worker` (GPT-6.1 Sol) |
 | Complex coding and interacting behavior | `complex_worker` (GPT-6.1 Sol) |
-| Hardest implementation or unresolved consequential failure | `expert_worker` (Astra) |
+| Hardest implementation or unresolved consequential failure | `expert_worker` (GPT-6.3 Astra) |
 | Known checks and failure capture | `test_runner` (Luna) |
 | Reproduction or environment/failure diagnosis | `test_diagnostician` (GPT-6.1 Sol) |
 | Routine review against explicit acceptance criteria | `reviewer` (Luna) |
@@ -24,8 +24,8 @@ When the user explicitly asks to plan, brainstorm with the AI, suggest ideas, ex
 | Security-sensitive trust-boundary analysis | `security_reviewer` (GPT-6.1 Sol) |
 | Ambiguous causal investigation | `deep_explorer` (GPT-6.1 Sol) |
 | Uncertain decomposition or shared design | `planner` (GPT-6.1 Sol) |
-| Explicit planning, brainstorming, suggestions, concept exploration or collaborative ideation | `brainstorm` (Astra) |
-| Hardest planning, diagnosis, review or disagreement | `expert` (Astra) |
+| Explicit planning, brainstorming, suggestions, concept exploration or collaborative ideation | `brainstorm` (GPT-6.3 Astra) |
+| Hardest planning, diagnosis, review or disagreement | `expert` (GPT-6.3 Astra) |
 | Focused documentation/source lookup | `docs_researcher` (Luna) or `web_searcher` (Luna, none) |
 | Substantial isolated research coordination | `web_coordinator` (Luna) |
 | Disputed or consequential claim verification | `web_verifier` (GPT-6.1 Sol) |

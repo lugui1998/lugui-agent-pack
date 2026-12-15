@@ -16,6 +16,14 @@ class AgentCatalogTests(unittest.TestCase):
         for relative, expected in agents.render().items():
             self.assertEqual((ROOT / relative).read_text(encoding="utf-8"), expected, relative)
 
+    def test_astra_model_and_reasoning_efforts(self):
+        expected = {"expert_worker": "high", "brainstorm": "low", "expert": "high"}
+        roles = agents.load_catalog()["roles"]
+        self.assertEqual(
+            {r["name"]: (r["model"], r["effort"]) for r in roles if r["model"].endswith("-astra")},
+            {name: ("gpt-6.3-astra", effort) for name, effort in expected.items()},
+        )
+
     def test_explicit_efforts_and_least_privilege_roles(self):
         for path, text in agents.render().items():
             data = agents.tomllib.loads(text)
