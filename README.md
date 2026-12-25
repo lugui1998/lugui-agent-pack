@@ -8,6 +8,18 @@ The pack also coordinates independent work in parallel, waits for real dependenc
 
 This kit contains instruction-driven routing and scheduling policies. It does not enforce a dependency graph or guarantee that a model will select the right role. The evaluation suite supplies fixtures and records available evidence; bounded behavioral and comparative evidence is linked from the completed checklist, with failures and limits retained.
 
+## GPT-6.3 Astra roles
+
+The `dev-beta` branch uses `gpt-6.3-astra` for the following roles. Each keeps its previous reasoning effort.
+
+| Role | Effort | When to use it |
+|---|---|---|
+| `brainstorm` | Low | Explore ideas or develop a plan with the user. |
+| `expert` | High | Resolve a difficult design question, diagnosis, or review disagreement. |
+| `expert_worker` | High | Diagnose a difficult failure, implement the fix, and verify it. |
+
+The project defaults remain Luna Medium for the main agent and Luna Low for unnamed helpers. See the [agent catalog](agents/catalog.json) for all roles and their settings.
+
 ## Contents
 
 - `AGENTS.md`: self-contained routing, escalation, parallelism, handoff and acceptance instructions.
@@ -31,7 +43,7 @@ Authentication, personal MCP settings, runtime databases and private session fil
 Clone the repository, then open it as a trusted Codex project. Initialize submodules if you want the optional writing skill:
 
 ```sh
-git clone --recurse-submodules https://github.com/lugui1998/lugui-agent-pack.git
+git clone --branch dev-beta --recurse-submodules https://github.com/lugui1998/lugui-agent-pack.git
 ```
 
 Start a fresh task and verify its effective model. An explicit app/session selection or managed setting can override project defaults, and an already-running task may retain old role definitions.
@@ -72,6 +84,14 @@ Live evaluations use your existing Codex sign-in and consume usage. Run them in 
 
 ## Updates
 
-Update the checkout, inspect the changes, regenerate if you edited source prompts, and run the installer with `--update --dry-run` before applying. The update report identifies obsolete managed roles without deleting user files. See the installation guide for platform-specific options and conflict handling.
+Updating this checkout leaves existing global and project installations unchanged. From the checkout you want to install, preview a global update with the following command.
+
+```sh
+python scripts/install.py --scope global --instructions append --global-defaults preserve --update --dry-run
+```
+
+Review the changes, then replace `--dry-run` with `--apply`. This updates the managed instruction block and roles while keeping your main model and personal instructions. For a project installation, follow [INSTALL.md](INSTALL.md).
+
+To verify the update, check `model` and `model_reasoning_effort` in the role files under `$CODEX_HOME/agents/` (usually `~/.codex/agents/`) or the project's `.codex/agents/`. Start a fresh task to load the updated definitions.
 
 The parent repository pins the writing skill's commit. Review upstream changes before updating its submodule pointer.
