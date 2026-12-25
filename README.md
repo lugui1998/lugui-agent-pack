@@ -4,9 +4,18 @@ Lugui Agent Pack gives Codex instructions for choosing models, assigning work, a
 
 The instructions tell agents when to work in parallel, wait for a dependency, or check a result before handing it off. They aim to save time and tokens while preserving correctness. Codex agents interpret these instructions themselves, so role choices and scheduling can vary. The [validation notes](validation/README.md) describe what has been checked and where evidence is still missing.
 
-## Current status
+## GPT-6.3 Astra roles
 
-The current branch uses GPT-6.3 Astra for brainstorming at Low effort and for advice, expert review, and expert implementation at High effort. The main default is Luna Medium, and unnamed helpers use Luna Low. Role files pin both model and effort. See the [changelog](CHANGELOG.md) for release changes and [validation notes](validation/README.md) for evidence and limitations.
+Version 1.6.0 uses `gpt-6.3-astra` for the following roles. Each keeps its previous reasoning effort.
+
+| Role | Effort | When to use it |
+|---|---|---|
+| `brainstorm` | Low | Explore ideas or develop a plan with the user. |
+| `expert` | High | Resolve a difficult design question, diagnosis, or review disagreement. |
+| `expert_worker` | High | Diagnose a difficult failure, implement the fix, and verify it. |
+| `advisor` | High | Get a focused second opinion while the requesting agent keeps ownership. |
+
+The project defaults remain Luna Medium for the main agent and Luna Low for unnamed helpers. See the [agent catalog](agents/catalog.json) for all roles and the [changelog](CHANGELOG.md) for release history.
 
 ## Where Terra fits
 
@@ -20,6 +29,8 @@ Visual assignments include allowed actions, exclusive session ownership and a fr
 
 The Terra assignments follow OpenAI's [model selection guidance](https://developers.openai.com/api/docs/guides/model-selection), checked on October 27, 2026. Before expanding Terra's role, compare Terra and Sol on representative tasks with the same inputs and reasoning effort. Keep difficult investigation, security review, planning, and verification of high-impact claims on Sol. Use Astra for expert work and brainstorming.
 
+## Evaluators and advice
+
 Choose an evaluator based on the evidence you need. Each preset can be used on its own.
 
 | Preset | Model / effort | Scope |
@@ -30,7 +41,7 @@ Choose an evaluator based on the evidence you need. Each preset can be used on i
 
 All three use the same rules for criteria, findings, and retesting. Workers can send early work directly to the evaluator. Evaluators can collect evidence or use assigned test resources. They leave changes to the implementation and deliverables to the workers. The parent schedules work and decides when it is ready. If the parent makes evaluation a condition of completion, each required criterion needs a current pass. Use the reviewer roles for routine reviews. The pack has no live benchmark results for evaluation quality, tool use, or efficiency. See the [evaluation assignment guide](docs/ASSIGNMENTS.md#evaluation-assignments-and-checkpoints) for the workflow.
 
-Use `advisor` for a focused question about an approach or tradeoff. The preset uses GPT-6.3 Astra High. The parent starts it when needed, and the requesting agent still owns the work. Required reviews still apply. Handle routine decisions locally. If the preset is unavailable, report it to the parent. The preset has no automatic fallback or live benchmark results.
+The parent can start `advisor` for a focused question about an approach or tradeoff. Required reviews still apply. Handle routine decisions locally. If the preset is unavailable, report it to the parent. The preset has no automatic fallback or live benchmark results.
 
 ## Contents
 
@@ -89,6 +100,14 @@ Live evaluations use your existing Codex sign-in and count against your usage. R
 
 ## Updates
 
-Update the checkout, inspect the changes, regenerate if you edited source prompts, and run the installer with `--update --dry-run` before applying. The update report identifies obsolete managed roles without deleting user files. See the installation guide for platform-specific options and conflict handling.
+Updating this checkout leaves existing global and project installations unchanged. From the checkout you want to install, preview a global update with the following command.
+
+```sh
+python scripts/install.py --scope global --instructions append --global-defaults preserve --update --dry-run
+```
+
+Review the changes, then replace `--dry-run` with `--apply`. This updates the managed instruction block and roles while keeping your main model and personal instructions. For a project installation, follow [INSTALL.md](INSTALL.md).
+
+To verify the update, check `model` and `model_reasoning_effort` in the role files under `$CODEX_HOME/agents/` (usually `~/.codex/agents/`) or the project's `.codex/agents/`. Start a fresh task to load the updated definitions.
 
 The parent repository pins the writing skill's commit. Review upstream changes before updating its submodule pointer.

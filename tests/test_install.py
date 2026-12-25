@@ -378,7 +378,9 @@ class InstallerTests(unittest.TestCase):
     def test_agent_bytes_are_idempotent_with_crlf_source(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); kit = self.make_kit(root); project = root / "project"; project.mkdir(); home = root / "home"
-            source = kit / ".codex" / "agents" / "worker.toml"; source.write_bytes(source.read_bytes().replace(b"\n", b"\r\n"))
+            source = kit / ".codex" / "agents" / "worker.toml"
+            source.write_text(source.read_text(encoding="utf-8"), encoding="utf-8", newline="\r\n")
+            self.assertIn(b"\r\n", source.read_bytes())
             installer = kit / "scripts" / "install.py"
             first = self.invoke(installer, project, home, "--instructions", "skip", "--apply")
             second = self.invoke(installer, project, home, "--instructions", "skip", "--update", "--apply")

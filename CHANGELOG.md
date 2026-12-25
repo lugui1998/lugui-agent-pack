@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
 - Updated all four Astra roles to GPT-6.3. Brainstorming stays at Low effort, and the other three roles stay at High.
+- Added a regression test for the Astra model and reasoning efforts. Luna, Terra, and Sol settings are unchanged.
+- Clarified how to update and verify installed roles while preserving personal Codex settings.
+- Fixed two Windows test issues involving empty Git environment variables and checkouts that already use CRLF line endings.
 
 ## 1.5.0
 

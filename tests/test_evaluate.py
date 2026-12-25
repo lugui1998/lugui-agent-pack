@@ -132,9 +132,10 @@ class EvaluateTests(unittest.TestCase):
     def test_default_codex_home_is_portable_and_env_wins(self):
         without_codex_home = dict(evaluate.os.environ)
         without_codex_home.pop("CODEX_HOME", None)
-        with patch.dict(evaluate.os.environ, without_codex_home, clear=True):
+        # Clearing the real Windows environment can drop empty Git config values.
+        with patch.object(evaluate.os, "environ", without_codex_home):
             self.assertEqual(Path.home() / ".codex", evaluate.default_codex_home())
-        with patch.dict(evaluate.os.environ, {"CODEX_HOME": "D:/temporary-codex"}, clear=False):
+        with patch.object(evaluate.os, "environ", {**without_codex_home, "CODEX_HOME": "D:/temporary-codex"}):
             self.assertEqual(Path("D:/temporary-codex"), evaluate.default_codex_home())
 
     def test_sanitize_removes_common_credentials(self):
