@@ -12,9 +12,8 @@
   },
   "projectConfig": ".codex/config.toml",
   "skill": {
-    "name": "stop-slop",
-    "source": ".agents/skills/stop-slop",
-    "upstream": "https://github.com/hardikpandya/stop-slop.git"
+    "name": "no-slop",
+    "source": ".agents/skills/no-slop"
   },
   "agentCatalog": "agents/catalog.json",
   "generator": "scripts/agents.py",

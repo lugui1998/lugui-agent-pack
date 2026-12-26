@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Replaced the external Stop Slop skill with No Slop, a writing guide maintained in this repository.
+- Project installs copy the bundled skill files without Git or network access.
+
 ## 1.6.0
 
 - Updated all four Astra roles to GPT-6.3. Brainstorming stays at Low effort, and the other three roles stay at High.
