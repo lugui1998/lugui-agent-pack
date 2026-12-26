@@ -27,6 +27,9 @@ Inspect my CODEX_HOME and existing agent setup first. Run the installer in
 dry-run mode, preserve existing settings, report conflicts, and ask for
 confirmation before writing outside the current project. If an AGENTS.md
 already exists, ask me whether to append, overwrite, or skip it.
+If I have no saved reset preference, explain the defaults and ask whether to
+enable automatic banked resets, customize them, or decline. Enabling this
+feature also authorizes installing and trusting the two reset hooks.
 ```
 
 Ask Codex to inspect the installer and manifest before running the installer. The repository's
@@ -70,6 +73,118 @@ python scripts/install.py --scope global --instructions append --global-defaults
 python scripts/install.py --scope global --instructions append --global-defaults merge --skills install --apply
 ```
 
+On a first global install, an interactive terminal also asks whether to enable automatic
+banked resets, customize their criteria, or disable them. That same opt-in authorizes
+installing and trusting the two quota hooks; there is no separate trust question.
+A noninteractive install requires an explicit `--automatic-resets enable` or
+`--automatic-resets disable` choice when no saved choice exists. An unresolved choice
+blocks apply. Dry-run choices are displayed but are not saved; pass the same options
+when applying.
+
+For example, to install globally with automatic resets disabled:
+
+```text
+python scripts/install.py --scope global --instructions append --automatic-resets disable --dry-run
+python scripts/install.py --scope global --instructions append --automatic-resets disable --apply
+```
+
+The PowerShell equivalent is `-AutomaticResets Disable`. The shell wrapper forwards the
+Python options unchanged.
+
+## Optional automatic banked resets
+
+The default criteria, once explicitly enabled, are:
+
+- A banked reset expires within five days.
+- Either the five-hour or weekly core quota has 0% remaining with a sufficient
+  credit buffer, or at most 1% remaining without one.
+- The credit reserve is 200: a positive balance at or above that amount is a
+  sufficient buffer; a lower balance uses the threshold for no buffer.
+- Wait if the quotas at their usage thresholds will all reset naturally within two
+  days. A banked reset expiring strictly before that natural recovery can still be
+  used if the other criteria pass.
+- If credits are below the reserve and only the waiting rule prevents automatic
+  use, the agent asks whether to use or keep the proposed reset.
+- Usage queries begin with a 30-minute interval and adapt within a 5–60-minute range.
+  Every redemption requires fresh account, quota and reset details.
+
+To preview enabling the feature with custom criteria:
+
+```text
+python scripts/install.py --scope global --instructions append --automatic-resets enable --reset-expiry-days 3 --reset-natural-wait-days 1 --reset-remaining-with-credits 0 --reset-remaining-without-credits 1 --dry-run
+```
+
+Replace `--dry-run` with `--apply` only after reviewing the plan. Installation itself does
+not query the account, execute the hook or redeem a reset. After a successful opted-in
+global apply, the installer attempts to trust its two hooks through Codex's API.
+Once an enabled hook is trusted and runs in Codex, it can redeem automatically when
+the saved criteria allow it. The choice described
+above applies when the waiting rule blocks automatic use.
+
+| Python option | PowerShell option | Default |
+| --- | --- | --- |
+| `--automatic-resets` | `-AutomaticResets` | `ask` |
+| `--reset-expiry-days` | `-ResetExpiryDays` | `5` |
+| `--reset-natural-wait-days` | `-ResetNaturalWaitDays` | `2` |
+| `--reset-credit-reserve` | `-ResetCreditReserve` | `200` |
+| `--reset-remaining-with-credits` | `-ResetRemainingWithCredits` | `0` |
+| `--reset-remaining-without-credits` | `-ResetRemainingWithoutCredits` | `1` |
+| `--reset-min-check-minutes` | `-ResetMinCheckMinutes` | `5` |
+| `--reset-initial-check-minutes` | `-ResetInitialCheckMinutes` | `30` |
+| `--reset-max-check-minutes` | `-ResetMaxCheckMinutes` | `60` |
+| `--reset-codex-command` | `-ResetCodexCommand` | `codex` |
+
+`ask` preserves an existing saved choice; it prompts only when no choice exists. `preserve`
+also retains saved preferences and reports an unresolved choice if none exists.
+`enable` and `disable` explicitly change that choice. Individual criteria override only
+their corresponding saved values. Explicit enable or custom reset options require global
+scope. Project installs do not read or change these global preferences.
+
+The natural-reset wait accepts fractional days from 0 through 365. Setting it to 0
+disables that waiting rule while retaining the other criteria. If both core quotas
+reach their usage thresholds, natural recovery is the later of their reset times.
+An older saved policy without this setting receives the two-day default.
+
+The credit reserve accepts finite, nonnegative numbers, including fractions.
+Setting it to 0 treats any positive balance as sufficient. A valid unlimited
+credit balance is sufficient regardless of the reserve. The reserve affects
+reset decisions; it does not impose a billing limit. Older policies receive the
+200-credit default while retaining their existing consent and custom criteria.
+
+Completed resets produce an agent notice with available status details. When a
+choice is needed, the agent records the user's explicit answer through a local
+helper; that helper makes no account request. The next hook event verifies the
+decision before any redemption. The hook also maintains a bounded local decision
+log. See [Automatic resets](docs/AUTOMATIC_RESETS.md) for the response workflow
+and logging details.
+
+The installer records preferences at `CODEX_HOME/lugui-agent-pack/preferences.json`.
+Enabling installs `CODEX_HOME/hooks/usage_quota_check.py` and registers it in
+`CODEX_HOME/hooks.json`. Windows also receives a readable `usage_quota_check.ps1`
+launcher, invoked with PowerShell's `-File` option. Linux runs Python directly and
+requires no PowerShell. Declining a new installation creates no hook scripts,
+registrations or trust entries. Disabling a previously enabled installation removes
+the pack's two registrations and retains the dormant scripts and history. An empty group
+may remain in `hooks.json` to preserve the positions and settings of later hooks.
+
+If a conflict blocks disable, no preferences have changed. To revoke opt-in immediately,
+set `automaticResets.enabled` to `false` in the saved preferences file, preserving its
+other fields, then resolve the installer conflict to clean up registrations. A request
+already submitted to Codex cannot be recalled.
+
+The feature requires a compatible, signed-in Codex CLI. The installer uses `hooks/list`
+and `config/batchWrite` to trust the exact installed definitions after checking the saved
+opt-in and payloads. It preserves unrelated hook trust and explicit disabled settings.
+If the API is unavailable or verification fails, installation completes with a warning
+and instructions to trust the two pack hooks in Codex's Hooks settings or CLI `/hooks`.
+Review only the listed `UserPromptSubmit` and `PostToolUse` entries from your user
+`hooks.json`; use their individual Trust controls. A disabled hook also needs you to
+enable it. Administrative restrictions still apply.
+
+See [Automatic resets](docs/AUTOMATIC_RESETS.md) for the policy, query schedule and
+compatibility requirements. Offline tests use fake servers and temporary homes.
+Live redemption and Codex hook activation remain unverified.
+
 <a id="safety-contract"></a>
 
 ## What the installer checks and changes
@@ -79,7 +194,7 @@ The installers follow these rules:
 - Dry-run is available for every scope.
 - Planning is read-only. The installer reads the source and target TOML, checks instruction markers,
   ownership, roles, and skills, and lists the planned changes. It begins writing only after you
-  resolve all conflicts and any pending `--instructions ask` choice.
+  resolve all conflicts and pending choices about instructions and automatic resets.
 - When `kit.json` lists an agent catalog, the installer checks the schema, role names, models, and
   reasoning efforts against the source role files. It stops before writing if any role file is missing
   or disagrees with the catalog. Older manifests can omit the catalog. The installer reports model
@@ -90,12 +205,13 @@ The installers follow these rules:
 - Role files are copied byte for byte and tracked with content hashes, so line-ending conversion
   does not cause a false update on the next run.
 - User-modified files become conflicts and remain untouched.
-- Global `config.toml` is preserved unless `--global-defaults merge` or `--global-defaults replace`
+- The installer preserves global model and agent defaults unless `--global-defaults merge` or `--global-defaults replace`
   is supplied. `merge` permits the kit to add or update defaults it owns but preserves a
   pre-existing unmanaged model value, so it may retain the user's current model. `replace`
   explicitly opts into the kit-owned values. Check the effective runtime configuration after
-  installation because session and app overrides can still take precedence. Without either
-  option, global installation only adds roles and instructions. Authentication, plugins, MCP
+  installation because session and app overrides can still take precedence. When you opt in to automatic
+  resets, the installer can also write the two hook trust records to `config.toml`, even with
+  `--global-defaults preserve`. Authentication, plugins, MCP
   servers, and unrelated skills are not changed.
 - Managed configuration ownership is recorded per TOML key. A later kit update can update an
   unchanged kit-owned key while preserving unrelated user edits. A user edit to a managed key is

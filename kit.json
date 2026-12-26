@@ -11,6 +11,8 @@
     "source": ".codex/agents"
   },
   "projectConfig": ".codex/config.toml",
+  "usageQuotaHook": "scripts/hooks/usage_quota_check.py",
+  "usageQuotaWindowsLauncher": "scripts/hooks/usage_quota_check.ps1",
   "skill": {
     "name": "no-slop",
     "source": ".agents/skills/no-slop"

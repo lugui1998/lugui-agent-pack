@@ -17,6 +17,12 @@ Version 1.6.0 uses `gpt-6.3-astra` for the following roles. Each keeps its previ
 
 The project defaults remain Luna Medium for the main agent and Luna Low for unnamed helpers. See the [agent catalog](agents/catalog.json) for all roles and the [changelog](CHANGELOG.md) for release history.
 
+## Optional automatic quota resets
+
+Version 1.6.0 can use a banked Codex reset when a quota runs low and the reset is close to expiring. This feature requires a global installation and explicit opt-in. Project installs leave it alone.
+
+The first global install asks you to enable, customize, or disable resets. Enabling installs two hooks and asks Codex to trust only those hooks. Updates preserve your saved choice. Start with the [installer options](INSTALL.md#optional-automatic-banked-resets) or read [how the hook decides when to use a reset](docs/AUTOMATIC_RESETS.md).
+
 ## Where Terra fits
 
 | Role | Assign to Terra | Use another role when |
@@ -54,7 +60,9 @@ The parent can start `advisor` for a focused question about an approach or trade
 - `scripts/runtime_probe.py`: metadata-only effective-configuration inspection, without sending a model turn.
 - `scripts/install.py`, `scripts/install.ps1`, `scripts/install.sh`: cross-platform installation with dry runs and ownership checks.
 - `evals/`: fixtures, frozen original configuration, comparison variants and live-run tooling.
-- `tests/`: offline checks for generation, installation and evaluation bookkeeping.
+- `scripts/reset_install.py` and `scripts/hook_trust.py` manage reset preferences, registration and trust.
+- `scripts/hooks/usage_quota_check.py` checks quota and applies the saved reset policy.
+- `tests/` contains offline checks and simulated Codex servers in the full Git checkout. Release archives exclude this directory.
 - [`no-slop`](.agents/skills/no-slop/SKILL.md): the pack's guide to writing and editing clear, specific prose.
 
 Authentication, personal MCP settings, runtime databases and private session files are not part of the kit.
@@ -81,7 +89,7 @@ To install into another project or globally, follow [INSTALL.md](INSTALL.md). In
 
 ## Develop and validate
 
-Use Python 3.11 or later, or Python 3.10 with `tomli`:
+Run tests from a full Git checkout with Python 3.11 or later, or Python 3.10 with `tomli`. The reset tests use temporary homes and simulated account responses. See `tests/README.md` for details.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -108,7 +116,7 @@ Updating this checkout leaves existing global and project installations unchange
 python scripts/install.py --scope global --instructions append --global-defaults preserve --update --dry-run
 ```
 
-Review the changes, then replace `--dry-run` with `--apply`. This updates the managed instruction block and roles while keeping your main model and personal instructions. For a project installation, follow [INSTALL.md](INSTALL.md).
+Review the changes, then replace `--dry-run` with `--apply`. This keeps your main model and personal instructions. If you have no saved reset choice, specify `--automatic-resets disable` to leave the feature off or `--automatic-resets enable` to opt in. Use the same choice for both commands. For a project installation, follow [INSTALL.md](INSTALL.md).
 
 To verify the update, check `model` and `model_reasoning_effort` in the role files under `$CODEX_HOME/agents/` (usually `~/.codex/agents/`) or the project's `.codex/agents/`. Start a fresh task to load the updated definitions.
 

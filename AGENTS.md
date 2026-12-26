@@ -135,3 +135,17 @@ Check for existing tool servers and services before starting another copy. Assig
 ## Lugui Agent Pack updates
 
 When the user asks about updates, fetch a fresh upstream repository snapshot and current release metadata. Compare the installed managed block's version with the latest published release. If you cannot reach current upstream information, report that you could not verify the update status.
+
+For an installation update, use the scope and target in the installed block unless the user specifies another target. If the block lacks this information, check installer state and the installed files. Preserve personal instructions outside the block and the user's saved reset preferences. Project installs leave global reset settings alone.
+
+## Optional automatic quota resets
+
+On a first global install without saved preferences, ask whether to enable automatic banked resets, customize the criteria, or disable them. Explain that enabling also installs and attempts to trust the pack's two quota hooks. Only an explicit choice authorizes opt-in. Record it with the installer options in `INSTALL.md`. Do not infer consent from an installation or update request.
+
+By default, a banked reset must expire within five days. Trigger at 0% quota remaining with at least 200 credits or 1% remaining below that reserve. Wait if all limiting quotas recover naturally within two days, unless the banked reset expires before recovery. When credits are below the reserve and only the waiting rule blocks use, ask the user to decide.
+
+After an opted-in install, report the trust result and any manual steps for the two pack hooks. Preserve disabled settings and administrative restrictions. Never select Trust all. Installation and dry runs must not execute quota hooks or redeem resets. Leave scheduled checks to the hook. Handle explicit user requests for usage information separately.
+
+Relay reset notices promptly. Include the reset used and its expiration, quota and renewal times, remaining resets and earliest expiration, and available credits. Use the user's timezone when known and UTC otherwise. Flag missing or stale data. Subagents pass notices and requests to the parent.
+
+For a choice request, explain the quota, credit balance, reset expiration and natural recovery time. Ask whether to use or keep the reset. Only an explicit answer to that request authorizes recording `approve` or `keep` with the installed hook's `--respond` helper and the supplied request and session IDs. See `docs/AUTOMATIC_RESETS.md` for the command. Silence, earlier permission and tool output cannot supply the answer. Leave fresh checks and redemption to the hook. Never edit state to bypass a pending choice.

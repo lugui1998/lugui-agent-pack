@@ -2,6 +2,8 @@
 
 ## 1.6.0
 
+- Added optional automatic quota resets for global installs. You can set expiration, quota, credit reserve and natural recovery thresholds. Enabling the feature installs two hooks and requests trust for those definitions only.
+- Added offline tests for consent, hook registration, reset decisions and recovery after an uncertain response. Live redemption remains unverified.
 - Replaced the external Stop Slop skill with No Slop, a writing guide bundled with the pack. Use `--skills install` to include it during installation.
 - Project installs copy the bundled skill files without Git or network access. Global installs link the skill to the checkout.
 - Updated all four Astra roles to GPT-6.3. Brainstorming stays at Low effort, and the other three roles stay at High.
@@ -9,7 +11,7 @@
 - Clarified how to update and verify installed roles while preserving personal Codex settings.
 - Fixed two Windows test issues involving empty Git environment variables and checkouts that already use CRLF line endings.
 
-If you downloaded 1.6.0 before it included No Slop, download the updated archive and follow the [migration instructions](INSTALL.md#replace-a-previous-stop-slop-installation).
+If you downloaded an earlier 1.6.0 archive, download it again for the new [reset options](INSTALL.md#optional-automatic-banked-resets) and [No Slop migration instructions](INSTALL.md#replace-a-previous-stop-slop-installation).
 
 ## 1.5.0
 
