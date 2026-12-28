@@ -7,7 +7,7 @@
   "maxConcurrent": 16,
   "maxDepth": 2,
   "roles": [
-    {"name":"fast_scan","model":"gpt-6-luna","effort":"none","template":"extract","sandbox":"read-only","fallbacks":["explorer"],"description":"Luna: bounded text searches and extraction without reasoning overhead; use explorer if unavailable."},
+    {"name":"fast_scan","model":"gpt-6-luna","effort":"low","template":"extract","sandbox":"read-only","fallbacks":["explorer"],"description":"Luna: extract exact matches from a bounded set of files. Use explorer for tracing callers and related configuration."},
     {"name":"explorer","model":"gpt-6-luna","effort":"low","template":"extract","sandbox":"read-only","fallbacks":[],"description":"Luna: locate files, callers, configuration and evidence; return searched scope."},
     {"name":"deep_explorer","model":"gpt-6.2-sol","effort":"high","template":"investigate","sandbox":"read-only","fallbacks":["expert"],"description":"GPT-6.2 Sol: investigate ambiguous behavior and interactions across components."},
     {"name":"worker","model":"gpt-6-luna","effort":"medium","template":"implement","sandbox":"workspace-write","fallbacks":["standard_worker"],"description":"Luna: straightforward edits with understood behavior and targeted checks."},
@@ -29,7 +29,7 @@
     {"name":"expert","model":"gpt-6.3-astra","effort":"high","template":"expert","sandbox":"read-only","fallbacks":[],"description":"GPT-6.3 Astra: hardest planning, diagnosis or review; resolve consequential uncertainty and specialist disagreement."},
     {"name":"advisor","model":"gpt-6.3-astra","effort":"high","template":"advise","sandbox":"read-only","fallbacks":[],"description":"GPT-6.3 Astra: on-demand advice for focused agent questions; recommend approaches and tradeoffs without implementing or issuing acceptance verdicts."},
     {"name":"docs_researcher","model":"gpt-6-luna","effort":"low","template":"research","sandbox":"read-only","fallbacks":[],"description":"Luna: focused source lookup, API/version verification and evidence packets."},
-    {"name":"web_searcher","model":"gpt-6-luna","effort":"none","template":"research","sandbox":"read-only","fallbacks":["docs_researcher"],"description":"Luna: one bounded research angle without reasoning overhead; use docs_researcher if unavailable."},
+    {"name":"web_searcher","model":"gpt-6-luna","effort":"low","template":"research","sandbox":"read-only","fallbacks":["docs_researcher"],"description":"Luna: search the web for one bounded question and return primary sources. Use docs_researcher for targeted documentation checks."},
     {"name":"web_coordinator","model":"gpt-6-luna","effort":"medium","template":"coordinate","sandbox":"read-only","fallbacks":[],"description":"Luna: isolate substantial research coordination; delegate independent questions and process results as they arrive."},
     {"name":"web_verifier","model":"gpt-6.2-sol","effort":"high","template":"verify","sandbox":"read-only","fallbacks":["expert"],"description":"GPT-6.2 Sol: verify disputed, consequential or weakly supported claims with targeted follow-up sources."}
   ]

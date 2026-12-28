@@ -106,6 +106,16 @@ class ScenarioFixtureTests(unittest.TestCase):
             self.assertFalse((fixture / "workspace" / "solutions").exists())
             self.assertFalse((fixture / "workspace" / "oracle.py").exists())
 
+    def test_autonomous_delegation_is_observed_without_prompt_hints(self):
+        for name in ("parallel_modules", "research_synthesis"):
+            with self.subTest(scenario=name):
+                scenario = SCENARIOS[name]
+                self.assertEqual("autonomous", scenario["coordination_mode"])
+                self.assertNotRegex(scenario["prompt"], r"(?i)delegat|sub.?agent|fan.?out|spawn|worker|coordinator")
+                required = {item["id"] for item in scenario["observation_rubric"]
+                            if item["required"] and item["source"] == "codex_event_stream"}
+                self.assertIn("early-delegation", required)
+
     def test_parallel_oracle_controls(self):
         self.assert_control_behavior("parallel_modules")
         _, reference = self.materialize("parallel_modules", "reference")

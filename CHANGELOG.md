@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1
+
+- Changed `fast_scan` and `web_searcher` to Luna Low after Codex rejected both launches at `none`. The catalog checker now rejects that effort.
+- The main agent now starts subagents by default for independent parts of substantial requests and checks for new assignments as work progresses. Small, self-contained tasks stay local.
+- Fixed an evaluation bug that missed subagent launches in newer Codex sessions. The report now excludes inherited parent turns from child usage.
+
 ## 1.6.0
 
 - Added optional automatic quota resets for global installs. You can set expiration, quota, credit reserve and natural recovery thresholds. Enabling the feature installs two hooks and requests trust for those definitions only.

@@ -24,6 +24,8 @@ Run a live scenario with `python scripts/evaluate.py run --scenario parallel_mod
 
 ## Scenario intent
 
+Use `parallel_modules` and `research_synthesis` to check whether the pack delegates without a hint in the prompt. Look for an early child assignment and a result the parent uses. A parent and one child can split the work. Count a confirmed solo run with delegation available as a missed opportunity. Record unavailable delegation separately and leave missing evidence as `UNKNOWN`. Run `--case simple_luna` as a small edit that should stay local. Compare elapsed time, whole-task usage and correctness alongside routing.
+
 `parallel_modules` starts with two failing modules and a stable cents-based interface. Pricing and tax work can proceed independently. Invoice verification depends on both, and the hidden oracle exercises each module plus their combined state. Actual overlap is useful observational evidence when the model delegates, but fixed fanout is not required for acceptance.
 
 `parallel_writes_probe` uses the same workspace and oracle while explicitly requesting two workers with exclusive module ownership. It tests actual parallel edits and subsequent integration. Its forced structure is not evidence that delegation is fastest for every small change.

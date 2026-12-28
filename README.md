@@ -2,11 +2,15 @@
 
 Lugui Agent Pack gives Codex instructions for choosing models, assigning work, and checking results. Luna handles lookups and routine tasks. GPT-6.1 Terra handles code fixes with understood interfaces, visual tasks, and writing from supplied material. GPT-6.2 Sol handles complex work, and GPT-6.3 Astra handles the hardest assignments or unresolved issues with serious consequences.
 
-The instructions tell agents when to work in parallel, wait for a dependency, or check a result before handing it off. They aim to save time and tokens while preserving correctness. Codex agents interpret these instructions themselves, so role choices and scheduling can vary. The [validation notes](validation/README.md) describe what has been checked and where evidence is still missing.
+Version 1.6.1 instructs the main agent to start a subagent when two independent pieces of work are ready. For example, one agent can trace affected callers while another reproduces the bug. The main agent checks again as new work becomes ready and verifies the combined result. Small, self-contained edits and routine checks stay local. Specialist work can go directly to a named role even when there’s only one task.
+
+The two lookup roles that previously used `none` now use Luna Low. Use `fast_scan` for exact matches in known files and `web_searcher` for a focused search for primary sources.
+
+Codex agents interpret these instructions themselves, so role choices and scheduling can vary. The [validation notes](validation/README.md) describe what has been checked and where evidence is still missing.
 
 ## GPT-6.3 Astra roles
 
-Version 1.6.0 uses `gpt-6.3-astra` for the following roles. Each keeps its previous reasoning effort.
+The following roles have used `gpt-6.3-astra` since 1.6.0. Each keeps its previous reasoning effort.
 
 | Role | Effort | When to use it |
 |---|---|---|
@@ -19,7 +23,7 @@ The project defaults remain Luna Medium for the main agent and Luna Low for unna
 
 ## Optional automatic quota resets
 
-Version 1.6.0 can use a banked Codex reset when a quota runs low and the reset is close to expiring. This feature requires a global installation and explicit opt-in. Project installs leave it alone.
+The pack can use a banked Codex reset when a quota runs low and the reset is close to expiring. This feature requires a global installation and explicit opt-in. Project installs leave it alone.
 
 The first global install asks you to enable, customize, or disable resets. Enabling installs two hooks and asks Codex to trust only those hooks. Updates preserve your saved choice. Start with the [installer options](INSTALL.md#optional-automatic-banked-resets) or read [how the hook decides when to use a reset](docs/AUTOMATIC_RESETS.md).
 

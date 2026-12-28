@@ -102,8 +102,11 @@ def _time_ms(record: dict[str, Any], field: str, *, fallback_timestamp: bool = F
     return None
 
 
-def _session_meta(records: list[dict[str, Any]], thread_id: str) -> tuple[dict[str, Any], str]:
+def _session_meta(records: list[dict[str, Any]], thread_id: str,
+                  ancestors: set[str]) -> tuple[dict[str, Any], str]:
     metas = [_payload(record) for record in records if record.get("type") == "session_meta"]
+    # Forked sessions may include the already validated ancestors' history.
+    metas = [meta for meta in metas if not isinstance(meta.get("id"), str) or meta["id"] not in ancestors]
     if len(metas) != 1:
         return {}, "MISSING" if not metas else "AMBIGUOUS"
     if metas[0].get("id") != thread_id:
@@ -204,6 +207,14 @@ def _explicit_children(
     failed_spawn_count = 0
     for record in item_events:
         item = _payload(record).get("item")
+        if isinstance(item, dict) and item.get("type") == "SubAgentActivity" and item.get("kind") == "started":
+            child = item.get("agent_thread_id")
+            sender = _payload(record).get("thread_id")
+            if (sender is not None and sender != thread_id) or not isinstance(child, str) or not UUID.fullmatch(child):
+                malformed = True
+            else:
+                children.add(child)
+            continue
         if not isinstance(item, dict) or item.get("type") != "CollabAgentToolCall" or item.get("tool") != "spawn_agent":
             continue
         if item.get("status") != "completed":
@@ -438,7 +449,12 @@ def whole_task_telemetry(
             }
             continue
 
-        meta, meta_status = _session_meta(records, thread_id)
+        ancestors: set[str] = set()
+        ancestor = expected_parent
+        while ancestor in nodes and ancestor not in ancestors:
+            ancestors.add(ancestor)
+            ancestor = nodes[ancestor].get("parent_thread_id")
+        meta, meta_status = _session_meta(records, thread_id, ancestors)
         parent, role = _child_link(meta)
         if meta_status != "VALID":
             nodes[thread_id] = {
@@ -456,6 +472,8 @@ def whole_task_telemetry(
             continue
 
         local_turns = _local_turns(records, selected_root_turn, root=thread_id == root_thread_id)
+        for ancestor in ancestors:
+            local_turns.difference_update(nodes[ancestor].get("local_turn_ids", []))
         if not local_turns:
             nodes[thread_id] = {
                 "thread_id": thread_id, "parent_thread_id": parent or "ROOT",
