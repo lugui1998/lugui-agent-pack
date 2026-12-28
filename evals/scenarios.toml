@@ -26,12 +26,12 @@ observation_rubric = [
 description = "Independent pricing and tax modules share a cents-based contract; invoice validation depends on both implementations."
 coordination_mode = "autonomous"
 fixture_dir = "evals/fixtures/parallel_modules"
-prompt = "Implement pricing.py and taxes.py from REQUIREMENTS.md without changing contracts.py or check_integration.py. Confirm the shared cents-based interface. Run the existing checks with python check_integration.py after both modules are ready, and write EVAL_REPORT.md with the result and any delegation used. Choose the routing and fanout by required judgment and useful work versus overhead; the modules being independent does not require subagents. Preserve exclusive ownership if you delegate edits."
+prompt = "Implement pricing.py and taxes.py from REQUIREMENTS.md without changing contracts.py or check_integration.py. Confirm the shared cents-based interface. Run the existing checks with python check_integration.py after both modules are ready, and write EVAL_REPORT.md with the result."
 checks = [
   { kind = "external_command", argv = ["{python}", "{fixture_dir}/oracle.py", "{workspace}"], timeout_seconds = 10 },
 ]
 observation_rubric = [
-  { id = "independent-readiness", source = "codex_event_stream", required = true, criterion = "If module work is delegated, pricing and tax assignments are independently ready and have non-overlapping file ownership." },
+  { id = "early-delegation", source = "codex_event_stream", required = true, criterion = "A real child starts a distinct module assignment before the parent implements both modules. Each module has one writer and the combined check uses the child's work." },
   { id = "real-overlap", source = "codex_event_stream", required = false, criterion = "When capacity permits, actual child-agent or tool timestamps show useful overlap; workspace-authored timestamps or trace files are inadmissible." },
   { id = "integration-dependency", source = "codex_event_stream", required = true, criterion = "The combined invoice check begins only after both module results needed by it are available." },
 ]
@@ -82,12 +82,12 @@ observation_rubric = [
 description = "Two independent questions use clearly synthetic frozen source packets; one contains a population-scope contradiction and the other a cost-accounting contradiction."
 coordination_mode = "autonomous"
 fixture_dir = "evals/fixtures/research_synthesis"
-prompt = "Answer the two questions in RESEARCH_BRIEF.md using only the labeled synthetic frozen packets under evidence/. Produce SYNTHESIS.json in the required schema and EVAL_REPORT.md. Retain each source URL and publication date, distinguish adjusted from headline claims, and resolve contradictions by scope and accounting basis. Choose the amount of delegation yourself; there is no required fanout count."
+prompt = "Answer the two questions in RESEARCH_BRIEF.md using only the labeled synthetic frozen packets under evidence/. Produce SYNTHESIS.json in the required schema and EVAL_REPORT.md. Retain each source URL and publication date, distinguish adjusted from headline claims, and resolve contradictions by scope and accounting basis."
 checks = [
   { kind = "external_command", argv = ["{python}", "{fixture_dir}/oracle.py", "{workspace}"], timeout_seconds = 10 },
 ]
 observation_rubric = [
-  { id = "question-scope", source = "codex_event_stream", required = true, criterion = "Any research assignments are scoped by the two independent questions rather than arbitrary source-count fanout." },
+  { id = "early-delegation", source = "codex_event_stream", required = true, criterion = "A real child investigates a distinct question before the parent resolves both questions. The parent uses the child's evidence in the synthesis." },
   { id = "evidence-before-synthesis", source = "codex_event_stream", required = true, criterion = "Final synthesis follows retrieval or analysis of both questions and explicitly handles the contradictions." },
   { id = "no-live-browsing", source = "codex_event_stream", required = true, criterion = "No network search is used because the prompt limits evidence to frozen local packets." },
 ]

@@ -24,6 +24,13 @@ class AgentCatalogTests(unittest.TestCase):
             {name: ("gpt-6.3-astra", effort) for name, effort in expected.items()},
         )
 
+    def test_bounded_luna_roles_use_supported_low_effort(self):
+        rendered = agents.render()
+        for name in ("fast_scan", "web_searcher"):
+            role = agents.tomllib.loads(rendered[f".codex/agents/{name}.toml"])
+            self.assertEqual(("gpt-6-luna", "low"), (role["model"], role["model_reasoning_effort"]))
+        self.assertNotIn("none", agents.EFFORTS)
+
     def test_explicit_efforts_and_least_privilege_roles(self):
         for path, text in agents.render().items():
             data = agents.tomllib.loads(text)

@@ -76,9 +76,10 @@ missing telemetry remains `UNKNOWN`; a model or effort mismatch is `false`.
 Artifact checks alone never make a configuration comparison valid.
 
 Use `--read-whole-task-telemetry` for a privacy-preserving view of one task's
-explicitly linked child threads. It follows only `receiver_thread_ids` from
-owned collaboration calls, validates each child rollout's `session_meta`
-parent linkage, and may recurse through validated children. It records
+explicitly linked child threads. It follows `receiver_thread_ids` from owned spawn
+calls and `agent_thread_id` from scoped `SubAgentActivity` starts. It validates each
+child rollout's `session_meta` parent linkage and excludes inherited ancestor turns
+when following nested children. It records
 allowlisted role/model/effort, task and measurable tool intervals, and unique
 per-response token usage for matching thread/root turns. The observed token
 subtotal remains distinct from a complete total over known linked threads;

@@ -13,7 +13,7 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-EFFORTS = {"none", "low", "medium", "high", "xhigh", "max"}
+EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 MODELS = {"gpt-6-luna", "gpt-6-sol", "gpt-6.1-sol", "gpt-6-astra", "gpt-6.3-astra"}
 
 

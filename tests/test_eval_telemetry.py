@@ -120,6 +120,49 @@ def retime(records, local_turn, start, end):
 
 
 class TelemetryTests(unittest.TestCase):
+    def test_activity_starts_link_nested_forks_without_replaying_ancestor_turns(self):
+        worker, nested = CHILDREN[:2]
+        def activity(turn, kind, agent):
+            return item_event(turn, {"type": "SubAgentActivity", "kind": kind,
+                                     "agent_thread_id": agent, "text": "hidden"})
+
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            root = thread_records(ROOT, total=10)
+            root.insert(-2, activity(TURN, "started", worker))
+            root.insert(-2, activity(TURN, "interacted", MISSING))
+            child = thread_records(worker, local_turn="work", parent=ROOT, role="worker", total=20)
+            child.insert(-2, activity("work", "started", nested))
+            child.insert(-2, activity("work", "completed", ROOT))
+            child[1:1] = root
+            leaf = thread_records(nested, local_turn="lookup", parent=worker, role="explorer", total=30)
+            leaf[1:1] = child
+            for thread, records in ((ROOT, root), (worker, child), (nested, leaf)):
+                write_rollout(home, thread, records)
+            evidence = telemetry.whole_task_telemetry(ROOT, home)
+
+        self.assertEqual("COMPLETE", evidence["status"])
+        self.assertEqual(60, evidence["complete_known_main_and_child_total_tokens"])
+        self.assertEqual({ROOT, worker, nested}, set(by_id(evidence)))
+        self.assertEqual(["lookup"], by_id(evidence)[nested]["local_turn_ids"])
+        self.assertNotIn("hidden", json.dumps(evidence))
+
+    def test_activity_rejects_malformed_ids_and_ambiguous_child_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            root = thread_records(ROOT, children=[CHILDREN[0]])
+            for agent in ("invalid", CHILDREN[0]):
+                root.insert(-2, item_event(TURN, {"type": "SubAgentActivity", "kind": "started",
+                                                 "agent_thread_id": agent}))
+            child = thread_records(CHILDREN[0], local_turn="work", parent=ROOT, role="worker")
+            write_rollout(home, ROOT, root)
+            write_rollout(home, CHILDREN[0], child + child[:1])
+            evidence = telemetry.whole_task_telemetry(ROOT, home)
+        self.assertEqual("MALFORMED", by_id(evidence)[ROOT]["child_discovery_status"])
+        self.assertEqual(1, by_id(evidence)[ROOT]["explicit_child_count"])
+        self.assertEqual("SESSION_META_AMBIGUOUS", by_id(evidence)[CHILDREN[0]]["status"])
+        self.assertEqual("UNKNOWN", evidence["complete_known_main_and_child_total_tokens"])
+
     def test_real_shaped_six_node_rollout_totals_373209_without_private_text(self):
         totals = [163426, 43580, 40031, 39810, 39993, 46369]
         roles = ["ROOT", "fast_scan", "worker", "standard_worker", "complex_worker", "expert"]

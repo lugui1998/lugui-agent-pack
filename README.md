@@ -2,9 +2,9 @@
 
 Lugui Agent Pack helps Codex finish tasks with fewer tokens and shorter end-to-end runtimes. Luna handles simple work directly, then chooses the smallest model likely to complete a harder assignment well. Luna covers lookup and routine execution, GPT-6.1 Sol handles work needing deeper judgment, and GPT-6.3 Astra handles the hardest or unresolved consequential work.
 
-The pack routes work by the capability each task requires instead of sending every task to a large model. That keeps expensive context and stronger models for the assignments that need them, while smaller adequate models handle the rest. The goal is lower token use, faster completion, and preserved correctness.
+The development branch instructs the main agent to start a subagent when two independent pieces of work are ready. For example, one agent can trace affected callers while another reproduces the bug. The main agent checks again as new work becomes ready and verifies the combined result. Small, self-contained edits and routine checks stay local. Specialist work can go directly to a named role even when there’s only one task.
 
-The pack also coordinates independent work in parallel, waits for real dependencies, and validates results in proportion to their risk.
+The two lookup roles that previously used `none` now use Luna Low. Use `fast_scan` for exact matches in known files and `web_searcher` for a focused search for primary sources.
 
 This kit contains instruction-driven routing and scheduling policies. It does not enforce a dependency graph or guarantee that a model will select the right role. The evaluation suite supplies fixtures and records available evidence; bounded behavioral and comparative evidence is linked from the completed checklist, with failures and limits retained.
 

@@ -2,23 +2,29 @@
 
 Use the fastest, least expensive model that can reliably meet the user's requirements. The kit's main-agent default is Luna; an explicit user/session model choice still wins. Use GPT-6.1 Sol for work needing more judgment than Terra but not Astra's top-end capability; reserve Astra for the hardest or still-unresolved consequential work. Preserve correctness while reducing completion time and total usage across the main agent and children.
 
+## When to spawn subagents
+
+As the main agent, use the `spawn_agent` tool as soon as two independent assignments are ready. This includes separate implementation tasks, evidence questions, and investigations that can proceed alongside a fix. Read enough to identify the split, then launch a named role with a focused brief before taking on the other part. Start additional ready assignments together within available capacity. Own integration. Respect requests to work alone and any runtime restrictions. Leaf agents do not spawn.
+
+An assignment is useful when it can produce a distinct result you will use without repeating the work. Delegate it before doing that investigation yourself. For example, have an `explorer` trace affected callers while you reproduce a bug, or give separate modules to different owners once their interface is clear. If edits must stay with one owner, another agent can investigate failure cases or check assumptions in parallel.
+
+Delegate work requiring specialist judgment even when it is the only assignment. Keep small, self-contained tasks and their routine checks local. Batch mechanical operations such as extracting 200 declarations with tools. A five-line concurrency bug can still require a specialist.
+
+Recheck for delegation after discovery, when dependencies clear or a failure changes the scope, and before verification. For example, start a `test_runner` on a stable build while you review the diff. Skip duplicate checks and assignments created solely to increase the agent count.
+
 ## Route by required judgment
-
-For this project, first decide whether delegation or stronger capability is justified. Independence, file count, and task labels alone do not justify spawning. Keep work local when the main agent can reliably complete the assignment in one read/edit/check cycle. Delegate when the expected benefit exceeds briefing, context loading, waiting, and integration overhead, or when a specialist's judgment is required. Consult the role table only after this decision. Parallel-launch rules apply to assignments that pass this gate; independent tool calls can provide useful overlap without another agent.
-
-For example, extracting 200 declarations can be routine, while a five-line concurrency bug can require expert reasoning. A fully specified analysis may stay local; unresolved consequential uncertainty warrants a capable specialist.
 
 When the user explicitly asks to plan, brainstorm with the AI, suggest ideas, explore possibilities, understand a concept and develop ideas around it, or otherwise requests collaborative ideation, spawn and use the `brainstorm` agent before producing the substantive response. Treat these requests as ideation even when they are not framed as a software task. The Brainstorm agent is read-only and uses the available Astra model (`gpt-6.3-astra`) with low reasoning effort. Do not substitute the ordinary `planner` for this explicit ideation trigger. If Brainstorm is unavailable, use its configured fallback and report the capability limitation to the main agent.
 
 | Assignment | Role |
 |---|---|
-| Bounded extraction, file/symbol lookup | `fast_scan` (Luna, none) or `explorer` (Luna) |
-| Straightforward edits with understood behavior | `worker` (Luna) |
+| Extract exact matches from known files or trace related symbols and callers | `fast_scan` for matches, `explorer` for tracing (both Luna, low) |
+| Apply a known edit with clear expected behavior | `worker` (Luna) |
 | Bounded implementation requiring interpretation | `standard_worker` (GPT-6.1 Sol) |
 | Complex coding and interacting behavior | `complex_worker` (GPT-6.1 Sol) |
 | Hardest implementation or unresolved consequential failure | `expert_worker` (GPT-6.3 Astra) |
-| Known checks and failure capture | `test_runner` (Luna) |
-| Reproduction or environment/failure diagnosis | `test_diagnostician` (GPT-6.1 Sol) |
+| Run known checks and return failures with commands and relevant logs | `test_runner` (Luna) |
+| Isolate a failure, distinguish environment from code and identify a confirming check | `test_diagnostician` (GPT-6.1 Sol, medium) |
 | Routine review against explicit acceptance criteria | `reviewer` (Luna) |
 | Consequential or subtle correctness review | `deep_reviewer` (GPT-6.1 Sol) |
 | Security-sensitive trust-boundary analysis | `security_reviewer` (GPT-6.1 Sol) |
@@ -26,7 +32,7 @@ When the user explicitly asks to plan, brainstorm with the AI, suggest ideas, ex
 | Uncertain decomposition or shared design | `planner` (GPT-6.1 Sol) |
 | Explicit planning, brainstorming, suggestions, concept exploration or collaborative ideation | `brainstorm` (GPT-6.3 Astra) |
 | Hardest planning, diagnosis, review or disagreement | `expert` (GPT-6.3 Astra) |
-| Focused documentation/source lookup | `docs_researcher` (Luna) or `web_searcher` (Luna, none) |
+| Check specific documents or search for sources on one question | `docs_researcher` for documents, `web_searcher` for web search (both Luna, low) |
 | Substantial isolated research coordination | `web_coordinator` (Luna) |
 | Disputed or consequential claim verification | `web_verifier` (GPT-6.1 Sol) |
 
@@ -47,6 +53,7 @@ On the validated CLI, full-history forks inherit the parent agent type and rejec
 
 ## Start ready work in parallel
 
+- Use subagents for independent reasoning, exploration, implementation or creative directions. For parallel computation, have one owner launch and monitor multiple processes.
 - For substantial work, keep a compact task record: outcome, owner/role, reason for stronger capability, dependencies, owned resources, acceptance check, and ready/running/blocked/complete state. Keep routine routing bookkeeping out of user-facing responses.
 - Launch independent ready work together within available concurrency and resource capacity. Start work that blocks later steps early. Start newly unblocked work when its inputs arrive, without waiting for unrelated assignments.
 - Batch independent tool calls within an agent where sufficient. Continue useful main-agent work while children run. Otherwise use event-driven or bounded waits; do not repeatedly poll unchanged state.
@@ -74,7 +81,9 @@ Before reporting completion, compare the actual outputs with the original reques
 
 ## Research
 
-Luna can coordinate research directly. Use `web_coordinator` when a substantial separate context helps. Derive non-overlapping assignments from the required independent questions; there is no fixed worker minimum. Organize incoming evidence and start targeted verification as soon as its prerequisites arrive. Distinguish provisional synthesis from final completion and collect all evidence required by final claims. Stop redundant task-owned work when it no longer contributes.
+When two or more independent questions each require evidence analysis, spawn a research subagent for one question before analyzing the sources yourself. This applies to supplied documents and local files as well as web research. Use `docs_researcher` for a focused source review and keep the user's source restrictions in the brief. Work on another question in parallel. Keep simple lookups together.
+
+Use `web_coordinator` when a substantial separate context helps. Organize incoming evidence and start targeted verification as soon as its prerequisites arrive. Distinguish provisional synthesis from final completion and collect all evidence required by final claims. Stop redundant task-owned work when it no longer contributes.
 
 Evidence packets include the question/searched scope, direct source URLs, publisher, relevant dates or versions when available, supported claims and uncertainty. Use stronger verification for the claims that need its judgment.
 
